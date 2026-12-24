@@ -1,6 +1,11 @@
 # Blender modeling blueprint
 
-Status: **waiting for approval.** No models are created until the owner approves this.
+Status: **approved by the owner on 24 December 2026.** Stage A is ready for review. Stage B
+starts only after the owner approves Stage A.
+
+**Changed by the Stage A check, to confirm with that review:** the event Mahals moved back
+(52 to 60 m and 82 to 88 m), and the passage under the arch went from 2.4 m to 1.2 m deep.
+
 Based on two reference images from the owner, 24 December 2026: the closed gate, and the
 view through the open gate.
 
@@ -15,7 +20,7 @@ the images, so those are design proposals.
 
 | Part | Width | Height or level | Depth (proposed) |
 |---|---|---|---|
-| Door opening | 4.6 m | 6.0 m to the tip, arch starts at 3.95 m | 2.4 m passage |
+| Door opening | 4.6 m | 6.0 m to the tip, arch starts at 3.95 m | 1.2 m passage, doors hung behind the arch |
 | Outer arch | 6.2 m | Tip at 8.2 m | 1.2 m |
 | Two main piers | 1.64 m shaft, 1.86 m base | Cornice at 6.5 m | 1.64 m |
 | Chhatri on each pier | 2.2 m across the eaves | 6.5 m to 9.6 m | 2.2 m |
@@ -50,7 +55,7 @@ proper continuous vine with lotus flowers and leaves, keeping the same density a
 - Two leaves, each 2.3 m wide, in dark polished teak with aged brass.
 - Each has two 12-petal medallions, a ring pull, a studded middle rail and a border of
   small brass flowers.
-- The curved top follows the arch, with a 15 mm gap.
+- They hang just behind the arch and overlap its curved top, so they swing clear of the stone.
 - They open **inward** through 105 degrees, slowly and with a slight difference in timing.
 - The two references place the ring and medallions slightly differently. This follows the
   closed-gate image.
@@ -84,10 +89,10 @@ turn towards each event Mahal as it is reached.
 
 | Building | Width x depth x height | Position | Entrance |
 |---|---|---|---|
-| Wedding Functions | 14 x 11.5 x 17 m | Left, 52 m from the gate | 5 m arch, 5.6 m high |
-| Corporate Events | 14 x 11.5 x 17 m | Right, 52 m | Same |
-| Birthday Functions | 10.5 x 9 x 11.5 m | Left, 82 m | 3.7 m arch, 3.8 m high |
-| Social Events | 10.5 x 9 x 11.5 m | Right, 82 m | Same |
+| Wedding Functions | 14 x 11.5 x 17 m | Left, 60 m from the gate | 5 m arch, 5.6 m high |
+| Corporate Events | 14 x 11.5 x 17 m | Right, 60 m | Same |
+| Birthday Functions | 10.5 x 9 x 11.5 m | Left, 88 m | 3.7 m arch, 3.8 m high |
+| Social Events | 10.5 x 9 x 11.5 m | Right, 88 m | Same |
 | Our Services | 36 x 20 x 24.8 m | Centre, 130 m | 8 m arch, 5.9 m high |
 
 The event Mahals turn 18 degrees towards the path, so their fronts and one side are seen.
