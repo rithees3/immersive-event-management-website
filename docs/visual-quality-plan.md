@@ -21,14 +21,29 @@ lighter version that keeps that detail and light in its textures.
 6. **Light and grade in the website.** One warm sun matched to the sky image, lamps,
    light haze, subtle glow and film-style colour.
 
-Blender 5.3.1 was test-run in Claude's cloud environment and exported a web model
-correctly, so this can start without installing anything on your computer.
+The owner has Blender 5.3.1, and Claude can run the same version in the cloud, so files
+open the same way for both. The step-by-step method, the split between Blender and
+Three.js, and the size limits are in [blender-workflow.md](blender-workflow.md).
+
+## Proposed buildings
+
+These are starting proposals to react to. The references decide the final direction.
+
+| Building | Character | Main materials | What makes it different |
+|---|---|---|---|
+| Entrance gate | Monumental and closed, hiding everything behind it | Red sandstone, marble inlay, brass-studded timber | Tall central arch, paired towers with chhatris |
+| Marriage | Most ornate of the event Mahals | Ivory marble, gold leaf, deep red fabric | Several domes, flower garlands, mandap inside |
+| Engagement | Intimate and romantic | Blush sandstone, white marble | Open garden pavilion beside a lotus pool |
+| Reception | Glamorous evening palace | Pale marble, mirror work, brass lamps | Mirrored hall glowing from inside |
+| Birthday | Joyful and colourful | Painted plaster, turquoise and saffron accents | Haveli courtyard with painted walls and many balconies |
+| Corporate | Calm and formal | Cream sandstone, dark stone, little gold | Long columned audience hall |
+| Our Services | Grandest building, at the end of the central path | White marble, red sandstone, fine inlay | Raised terrace, great dome, long reflecting pool |
 
 ## Where the assets come from
 
 | Source | Use it for | Cost | Licence for this website |
 |---|---|---|---|
-| Our own Blender kit | All the architecture | Free | We own it. **Recommended** |
+| Our own Blender kit | All the architecture | Free | Made for this project, no marketplace limits. **Recommended** |
 | [Poly Haven](https://www.polyhaven.com/license) | Skies, stone textures, props | Free | CC0: commercial use, no credit needed |
 | [Megascans on Fab](https://digitalproduction.com/2026/11/13/quixel-megascans-free-again.md) | Scanned stone, ground, plants | Reported free, needs an Epic account | Commercial projects allowed, but not sharing the raw files. Read the full Fab licence first |
 | [Sandstone chhatri, Sketchfab](https://sketchfab.com/3d-models/standstone-chatri-1ebb54c4773c4be5af9e5997fc154b5c) | Possible background piece, quality not yet judged | Free | CC BY: must credit the author |
@@ -83,6 +98,7 @@ Starting targets, to be confirmed on real devices:
 | Stage | What you review | Moves on when |
 |---|---|---|
 | 0. Setup | Test page and this plan | You approve the plan |
+| 0b. Direction | A written design for each building, based on your references | You approve the visual direction |
 | 1. Quality proof | **One** carved gate arch with its doors, shown beside your reference | You say it looks premium and real |
 | 2. Gate opening | Full gate, sky, lighting and the opening camera move | You approve the look and motion |
 | 3. First Mahal | Pathway and the Marriage Mahal, with doors, interior and gallery | You approve on desktop and phone |
@@ -96,5 +112,14 @@ film gives the highest realism, but visitors cannot look around freely in it.
 
 ## Needed from you
 
-1. Your reference images, ideally with a note on what you like in each.
-2. Approval of, or changes to, this plan.
+1. **Reference images.** Around 10 to 15 is a good start:
+   - the entrance gate from the front, and from an angle
+   - two or three close-ups of carving you love
+   - one or two images for each event Mahal and the Our Services Mahal
+   - an interior, and an image with the time of day and lighting you want
+   - a note on what you like in each, and anything you want to avoid
+2. **Your view on the proposed buildings above.**
+3. **Approval of this plan and the Blender workflow.**
+
+References guide the style. The buildings will be original designs, not copies of one
+photo or another designer's work.

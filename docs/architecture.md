@@ -23,7 +23,8 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
   interior only when someone enters it.
 - **Galleries and enquiry form:** normal HTML over the canvas, so text stays sharp and
   works with keyboards and screen readers.
-- **Models:** optimised `.glb` files go in `public/models/`. Large Blender source files
+- **Models:** made in Blender, see [blender-workflow.md](blender-workflow.md). Optimised
+  `.glb` files go in `public/models/`. Large Blender source files
   stay out of Git, because GitHub rejects files over 100 MB.
 
 ## Version note

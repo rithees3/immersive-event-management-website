@@ -5,6 +5,7 @@ A premium cinematic 3D event management website featuring an immersive royal Mah
 **Status:** the development environment is ready. The website itself has not been started.
 
 - [Visual quality plan](docs/visual-quality-plan.md)
+- [Blender to Three.js workflow](docs/blender-workflow.md)
 - [Architecture](docs/architecture.md)
 
 ## Run it on your computer (optional)
