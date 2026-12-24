@@ -13,6 +13,7 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
 | `src/config/quality.js` | Desktop and phone rendering levels |
 | `src/content/site.js` | Business content and the list of event Mahals. All placeholders |
 | `src/lib/gsap.js` | The only place GSAP plugins are registered |
+| `scripts/build-preview.mjs` | Builds the private preview page |
 | `scripts/check-skills.mjs` | Checks that the recorded skills are present |
 
 ## How the full site will fit together

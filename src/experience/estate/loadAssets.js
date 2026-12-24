@@ -20,7 +20,20 @@ const manager = new LoadingManager()
 const textures = new TextureLoader(manager)
 const models = new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder)
 
-export const loadModel = (name) => models.loadAsync(`${ESTATE}${name}.glb`)
+/** Some preview hosts only serve text and pictures, so `scripts/build-preview.mjs` stores the models as text. */
+const AS_TEXT = import.meta.env.VITE_MODELS_AS_TEXT === 'true'
+
+async function loadBytes(name) {
+  const response = await fetch(ESTATE + (AS_TEXT ? `${name}.json` : name))
+  if (!response.ok) throw new Error(`${name}: ${response.status}`)
+  if (!AS_TEXT) return response.arrayBuffer()
+  const text = atob(await response.json())
+  const bytes = new Uint8Array(text.length)
+  for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i)
+  return bytes.buffer
+}
+
+export const loadModel = async (name) => models.parseAsync(await loadBytes(`${name}.glb`), ESTATE)
 
 export async function loadTexture(name, { srgb = false, repeat = false, upright = false } = {}) {
   const texture = await textures.loadAsync(ESTATE + name)
@@ -67,10 +80,7 @@ export async function loadStone() {
 
 /** Blender's own colour response, sampled at 33 steps per channel. */
 export async function loadColourResponse() {
-  const buffer = await fetch(`${ESTATE}response.bin`).then((r) => {
-    if (!r.ok) throw new Error(`response.bin: ${r.status}`)
-    return r.arrayBuffer()
-  })
+  const buffer = await loadBytes('response.bin')
   const source = new Uint16Array(buffer)
   const size = 33
   const data = new Uint16Array(size ** 3 * 4)
