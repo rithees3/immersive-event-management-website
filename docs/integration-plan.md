@@ -1,6 +1,6 @@
 # Seven Mahals: inspection and integration plan
 
-24 December 2026. Status: **plan approved. Stage A is built and waiting for review.** Nothing
+24 December 2026. Status: **stage A approved. Stage B is built and waiting for review.** Nothing
 has been exported to the website. The seven original Blender files are unchanged.
 
 ## 1. Inspection result
@@ -142,6 +142,26 @@ nine files must stay in one folder. Frames 1 to 74 open the gate. Each Mahal's d
 their own marker: Engagement 100, Reception 200, Wedding 300, Corporate 400, Birthday 500,
 Social 600, Our Services 700. While the gate is closed at frame 0, the Mahals and trees are
 not rendered.
+
+### Stage B result
+
+`royal_estate_v02.blend` keeps the approved layout and replaces the first planting. Version 1
+is kept.
+
+| Item | Result |
+|---|---|
+| Gate and wall | Bougainvillea over the wall and framing the gate, stone planters, shrubs along the forecourt |
+| Trees | Blossom trees with separate flowers, slim and clipped round trees, a tall hedge and tree belt, and a wood around the estate |
+| Flowers | White, pink and marigold borders along the path, pools and terraces |
+| Pools | Lotus flowers and leaves, tiered fountains with a ring of small jets |
+| Light | One sky, one low sun, warm lamps, and evening haze that grows with distance |
+| Camera | `Cam_Journey`, frames 0 to 790, from the closed gate to the open doors of Our Services |
+
+Measured in the file: no plant covers any door or sign from its front camera, and the central
+path and all six side paths are clear.
+
+All plants are modeled for this project, with no third-party plant models. The water does not
+move in Blender. Its movement is added in Three.js, as planned.
 
 ## 8. Needed from the owner
 
