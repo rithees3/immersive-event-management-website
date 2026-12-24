@@ -84,8 +84,8 @@ turn towards each event Mahal as it is reached.
 
 | Building | Width x depth x height | Position | Entrance |
 |---|---|---|---|
-| Wedding Functions | 12 x 10 x 14.8 m | Left, 52 m from the gate | 4.3 m arch, 4.9 m high |
-| Corporate Events | 12 x 10 x 14.8 m | Right, 52 m | Same |
+| Wedding Functions | 14 x 11.5 x 17 m | Left, 52 m from the gate | 5 m arch, 5.6 m high |
+| Corporate Events | 14 x 11.5 x 17 m | Right, 52 m | Same |
 | Birthday Functions | 10.5 x 9 x 11.5 m | Left, 82 m | 3.7 m arch, 3.8 m high |
 | Social Events | 10.5 x 9 x 11.5 m | Right, 82 m | Same |
 | Our Services | 36 x 20 x 24.8 m | Centre, 130 m | 8 m arch, 5.9 m high |
