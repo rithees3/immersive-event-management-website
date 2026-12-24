@@ -9,8 +9,10 @@ export const site = {
 
 // Order along the pathway. Each event gets its own Mahal.
 export const events = [
+  { id: 'engagement', title: 'Engagement', media: [] },
+  { id: 'reception', title: 'Reception', media: [] },
   { id: 'wedding', title: 'Wedding Functions', media: [] },
   { id: 'corporate', title: 'Corporate Events', media: [] },
   { id: 'birthday', title: 'Birthday Functions', media: [] },
-  { id: 'social', title: 'Social Events', media: [] },
+  { id: 'social', title: 'Social Celebrations', media: [] },
 ]

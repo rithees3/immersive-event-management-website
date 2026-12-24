@@ -7,6 +7,8 @@ the event portfolio and generate enquiries by WhatsApp, phone and contact form.
   before any 3D work.
 - Do not model anything until the owner approves `docs/modeling-blueprint.md`. Then follow
   its stages and sizes.
+- `docs/upgrade-plan.md` is the owner's latest brief and wins over the blueprint where they
+  differ: seven buildings, carved double teak doors, and no people anywhere in the scene.
 - Work in the plan's stages. Do not start the next stage until the owner approves it.
 - Never build architecture from primitive shapes. It comes from Blender models with PBR
   textures and baked light.

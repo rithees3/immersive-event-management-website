@@ -3,6 +3,8 @@
 Status: **approved by the owner on 24 December 2026.** Stage A is ready for review. Stage B
 starts only after the owner approves Stage A.
 
+**Updated by** [upgrade-plan.md](upgrade-plan.md), which wins where the two differ.
+
 **Changed by the Stage A check, to confirm with that review:** the event Mahals moved back
 (52 to 60 m and 82 to 88 m), and the passage under the arch went from 2.4 m to 1.2 m deep.
 
