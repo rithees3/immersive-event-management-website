@@ -164,6 +164,27 @@ path and all six side paths are clear.
 All plants are modeled for this project, with no third-party plant models. The water does not
 move in Blender. Its movement is added in Three.js, as planned.
 
+### Stage C result
+
+The gate, the walk, the garden and all seven Mahals from outside run in the website. The Wedding
+Mahal opens and has its hall, ten photo frames, ten video frames and cinema screen.
+
+| Item | Result |
+|---|---|
+| Light | The evening light is calculated in Blender Cycles and stored in the models, so the browser has no live lights |
+| Download | High quality about 28 MB, light quality about 20 MB. The hall loads when someone enters |
+| Detail | Up to 5.6 million triangles in one picture at high quality, reflections included |
+| Quality | Chosen by device, with a switch on the page. Sharpness drops by itself if a device is slow |
+| Movement | Scroll opens the gate and walks the path. Drag looks around. Water, fountains and reflections move |
+| Hall | Click a photo frame for the viewer, or a video frame for the cinema screen and full screen |
+| Placeholders | Photo frames are numbered and empty. Every video frame plays one test clip |
+
+Not measured: real speed. The build machine has no graphics card, so the Speed button on the
+page shows the number on the owner's own computer and phone. Stages D and E depend on it.
+
+Known differences from the Blender pictures: plants are made of leaf cards, reflections do not
+blur with distance, and light does not change when a door moves.
+
 ## 8. Needed from the owner
 
 - The interior reference image, which has not arrived.

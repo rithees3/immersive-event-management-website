@@ -1,8 +1,8 @@
-// What each class of device is asked to render. The numbers are starting points
-// from docs/visual-quality-plan.md, to be tuned on real devices.
+// What each class of device is asked to render. "high" loads the closer models and draws
+// full reflections. Sharpness adjusts itself while the page runs, see EstateScene.jsx.
 export const QUALITY = {
-  high: { dpr: [1, 2], effects: true, multisampling: 4 },
-  low: { dpr: [1, 1.5], effects: false, multisampling: 0 },
+  high: { label: 'High', dpr: 1.5 },
+  low: { label: 'Light', dpr: 1.25 },
 }
 
 export function detectQuality() {
