@@ -78,6 +78,7 @@ dense leaves lose the most.
 | Step | Result | You approve |
 |---|---|---|
 | 1. Quality test | One complete Mahal, rendered | Look, doors, interior, garden |
+| 1b. Sample interior | Gallery hall for 10 photos and 10 videos, see [interior-gallery-plan.md](interior-gallery-plan.md) | Interior and media layout |
 | 2. Browser proof | The same Mahal in the website: click, doors open, camera enters | Realism and smoothness on your devices |
 | 3. Gate and walls | Finished gate and opening | Entry sequence |
 | 4. Garden | Road, pools, fountains, planting | The view through the gate |
