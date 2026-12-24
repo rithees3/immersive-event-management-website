@@ -1,9 +1,8 @@
 # Blender to Three.js workflow
 
 How the Mahal architecture is made from scratch and delivered to the website.
-Status: **draft, waiting for approval.** Nothing is modelled until the owner has supplied
-reference images and approved the visual direction in
-[visual-quality-plan.md](visual-quality-plan.md).
+Status: **draft, waiting for approval.** Nothing is modelled until the owner approves
+[modeling-blueprint.md](modeling-blueprint.md), which sets the design and sizes.
 
 Versions: Blender 5.3.1, Three.js 0.187.0, Blender Agent Skills 2.1.2.
 
@@ -76,7 +75,7 @@ separate files that the website code attaches.
 - Three detail levels per building: close, middle and far.
 - Repeated parts stay linked, so the browser stores each one once.
 - Names are fixed, because code depends on them: `Gate_Door_L`, `Gate_Door_R`,
-  `Marriage_Door_L`, `Marriage_CameraEntry`.
+  `Wedding_Door_L`, `Wedding_CameraEntry`.
 - 1 unit is 1 metre, scale is applied, and the ground is at height 0.
 
 ### 8. Export and check

@@ -5,8 +5,8 @@ the event portfolio and generate enquiries by WhatsApp, phone and contact form.
 
 - Read `docs/visual-quality-plan.md`, `docs/blender-workflow.md` and `docs/architecture.md`
   before any 3D work.
-- Do not model or generate placeholder assets until the owner has supplied references and
-  approved the visual direction.
+- Do not model anything until the owner approves `docs/modeling-blueprint.md`. Then follow
+  its stages and sizes.
 - Work in the plan's stages. Do not start the next stage until the owner approves it.
 - Never build architecture from primitive shapes. It comes from Blender models with PBR
   textures and baked light.

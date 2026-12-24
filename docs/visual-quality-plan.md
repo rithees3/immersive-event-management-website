@@ -25,19 +25,11 @@ The owner has Blender 5.3.1, and Claude can run the same version in the cloud, s
 open the same way for both. The step-by-step method, the split between Blender and
 Three.js, and the size limits are in [blender-workflow.md](blender-workflow.md).
 
-## Proposed buildings
+## Buildings
 
-These are starting proposals to react to. The references decide the final direction.
-
-| Building | Character | Main materials | What makes it different |
-|---|---|---|---|
-| Entrance gate | Monumental and closed, hiding everything behind it | Red sandstone, marble inlay, brass-studded timber | Tall central arch, paired towers with chhatris |
-| Marriage | Most ornate of the event Mahals | Ivory marble, gold leaf, deep red fabric | Several domes, flower garlands, mandap inside |
-| Engagement | Intimate and romantic | Blush sandstone, white marble | Open garden pavilion beside a lotus pool |
-| Reception | Glamorous evening palace | Pale marble, mirror work, brass lamps | Mirrored hall glowing from inside |
-| Birthday | Joyful and colourful | Painted plaster, turquoise and saffron accents | Haveli courtyard with painted walls and many balconies |
-| Corporate | Calm and formal | Cream sandstone, dark stone, little gold | Long columned audience hall |
-| Our Services | Grandest building, at the end of the central path | White marble, red sandstone, fine inlay | Raised terrace, great dome, long reflecting pool |
+The owner chose four event Mahals: Wedding Functions, Birthday Functions, Social Events and
+Corporate Events, with Our Services as the central grand Mahal. Their design, sizes and
+layout are in [modeling-blueprint.md](modeling-blueprint.md).
 
 ## Where the assets come from
 
@@ -95,13 +87,15 @@ Starting targets, to be confirmed on real devices:
 
 ## Stages and approval points
 
+The blueprint splits stages 1 to 4 into smaller modeling stages, A to H.
+
 | Stage | What you review | Moves on when |
 |---|---|---|
 | 0. Setup | Test page and this plan | You approve the plan |
-| 0b. Direction | A written design for each building, based on your references | You approve the visual direction |
+| 0b. Direction | The modeling blueprint, based on your references | You approve the blueprint |
 | 1. Quality proof | **One** carved gate arch with its doors, shown beside your reference | You say it looks premium and real |
 | 2. Gate opening | Full gate, sky, lighting and the opening camera move | You approve the look and motion |
-| 3. First Mahal | Pathway and the Marriage Mahal, with doors, interior and gallery | You approve on desktop and phone |
+| 3. First Mahal | Pathway and the Wedding Mahal, with doors, interior and gallery | You approve on desktop and phone |
 | 4. Full journey | Other Mahals, final services Mahal, WhatsApp, call and enquiry form | You approve the content |
 | 5. Launch | Speed, accessibility, search visibility and your real content | You approve going live |
 
@@ -112,14 +106,4 @@ film gives the highest realism, but visitors cannot look around freely in it.
 
 ## Needed from you
 
-1. **Reference images.** Around 10 to 15 is a good start:
-   - the entrance gate from the front, and from an angle
-   - two or three close-ups of carving you love
-   - one or two images for each event Mahal and the Our Services Mahal
-   - an interior, and an image with the time of day and lighting you want
-   - a note on what you like in each, and anything you want to avoid
-2. **Your view on the proposed buildings above.**
-3. **Approval of this plan and the Blender workflow.**
-
-References guide the style. The buildings will be original designs, not copies of one
-photo or another designer's work.
+Approval of, or changes to, [modeling-blueprint.md](modeling-blueprint.md).
