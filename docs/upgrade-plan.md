@@ -2,8 +2,8 @@
 
 From the owner's master brief of 24 December 2026. This plan adds to
 [modeling-blueprint.md](modeling-blueprint.md) and wins where the two differ.
-Status: **waiting for approval of the plan and the test Mahal.** The rest of the estate is
-not upgraded until then.
+Status: **quality test and sample interior approved.** The other six Mahals are built in
+Blender and waiting for review.
 
 ## 1. What is in the scene now
 
