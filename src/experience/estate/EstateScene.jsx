@@ -5,7 +5,7 @@ import { Euler, MathUtils, Quaternion, Raycaster, Vector2, Vector3 } from 'three
 import { gsap } from '../../lib/gsap.js'
 import { applyLens, blendPose, createJourney, createView, createWalkIn, toWorld } from './cameraRig.js'
 import { createEstate } from './createEstate.js'
-import { placeholderTexture } from './pictures.js'
+import { createPictures } from './pictures.js'
 import { installStills, STILL } from './stillPictures.js'
 
 const raycaster = new Raycaster()
@@ -16,7 +16,7 @@ const size = new Vector2()
  * Draws the estate and moves the camera. `control` is a plain object shared with the page:
  * the page writes scroll progress and pointer movement into it, and reads the speed back.
  */
-export function EstateScene({ level, control, place, view, onProgress, onReady, onPlace, onFrame, onError }) {
+export function EstateScene({ level, control, place, view, media, onProgress, onReady, onPlace, onFrame, onError }) {
   const { gl, camera, setDpr, advance } = useThree()
   const [estate, setEstate] = useState(null)
   const rig = useRef({ progress: 0, walk: null, step: { t: 0 }, look: new Vector2(), from: null, blend: { t: 1 }, last: null })
@@ -55,7 +55,7 @@ export function EstateScene({ level, control, place, view, onProgress, onReady, 
     if (place === 'opening') {
       let live = true
       estate
-        .loadHall(placeholderTexture)
+        .loadHall(createPictures(media))
         .then(() => live && callbacks.current.onPlace('entering'))
         .catch((error) => live && callbacks.current.onError(error))
       return () => {
@@ -83,7 +83,7 @@ export function EstateScene({ level, control, place, view, onProgress, onReady, 
       },
     })
     return () => tween.kill()
-  }, [estate, place, journey])
+  }, [estate, place, journey, media])
 
   // Moving between the views inside the hall
   useEffect(() => {
@@ -239,8 +239,8 @@ export function EstateScene({ level, control, place, view, onProgress, onReady, 
   useEffect(() => {
     if (!estate) return
     control.estate = estate
-    if (STILL) installStills({ control, estate, journey, advance, gl })
-  }, [estate, control, journey, advance, gl])
+    if (STILL) installStills({ control, estate, journey, media, advance, gl })
+  }, [estate, control, journey, media, advance, gl])
 
   return null
 }

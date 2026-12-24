@@ -30,3 +30,7 @@ dist-ssr
 
 # Python cache from skill scripts
 __pycache__/
+
+# Client photos and videos. This repository is public, so they stay out of it.
+/public/media/
+/src/content/media.js

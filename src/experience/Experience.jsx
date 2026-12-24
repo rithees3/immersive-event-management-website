@@ -17,6 +17,7 @@ const ENTER_FROM = 0.2
 const ENTER_TO = 0.56
 
 const wedding = events.find((e) => e.id === 'wedding')
+const media = { photos: wedding.photos, videos: wedding.videos }
 const VIEWS = [
   ['centre', 'Hall'],
   ['photosL', 'Photos 1 to 5'],
@@ -152,6 +153,7 @@ export default function Experience() {
             control={control}
             place={place}
             view={view}
+            media={media}
             onProgress={setLoaded}
             onReady={() => setReady(true)}
             onPlace={setPlace}

@@ -52,12 +52,58 @@ export function drawPlaceholder(kind, index, width = 780, height = 1040) {
   return canvas
 }
 
-export function placeholderTexture(name) {
+function placeholderTexture(name) {
   const { kind, index } = parseFrame(name)
   const wide = kind !== 'photo'
   const texture = new CanvasTexture(wide ? drawPlaceholder(kind, index, 1024, 576) : drawPlaceholder(kind, index, 576, 768))
   // The picture shader writes screen colours directly, so no conversion is wanted here.
   texture.colorSpace = NoColorSpace
   texture.anisotropy = 4
+  return texture
+}
+
+/** Fills the canvas without stretching, as a print cut to its frame. */
+function drawCover(context, image, width, height) {
+  const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight)
+  const w = image.naturalWidth * scale
+  const h = image.naturalHeight * scale
+  context.drawImage(image, (width - w) / 2, (height - h) / 2, w, h)
+}
+
+function drawPlayMark(c, width, height) {
+  const r = height * 0.13
+  const x = width / 2
+  const y = height / 2
+  c.beginPath()
+  c.arc(x, y, r, 0, Math.PI * 2)
+  c.fillStyle = 'rgb(29 15 18 / 0.6)'
+  c.fill()
+  c.lineWidth = 4
+  c.strokeStyle = c.fillStyle = '#f3dcae'
+  c.stroke()
+  c.beginPath()
+  c.moveTo(x - r * 0.32, y - r * 0.5)
+  c.lineTo(x - r * 0.32, y + r * 0.5)
+  c.lineTo(x + r * 0.55, y)
+  c.fill()
+}
+
+/** Makes the picture for a frame: the owner's photo or video cover, or the placeholder. */
+export const createPictures = ({ photos, videos }) => (name) => {
+  const texture = placeholderTexture(name)
+  const { kind, index } = parseFrame(name)
+  const item = kind === 'photo' ? photos[index] : kind === 'video' ? videos[index] : null
+  const source = kind === 'photo' ? item?.src : item?.poster
+  if (source) {
+    const image = new Image()
+    image.onload = () => {
+      const canvas = texture.image
+      const context = canvas.getContext('2d')
+      drawCover(context, image, canvas.width, canvas.height)
+      if (kind === 'video') drawPlayMark(context, canvas.width, canvas.height)
+      texture.needsUpdate = true
+    }
+    image.src = source
+  }
   return texture
 }

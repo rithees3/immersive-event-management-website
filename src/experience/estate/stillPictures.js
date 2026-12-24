@@ -1,12 +1,12 @@
 import { Quaternion, Vector3 } from 'three'
 import { createWalkIn } from './cameraRig.js'
-import { placeholderTexture } from './pictures.js'
+import { createPictures } from './pictures.js'
 
 /** Development only: open the page with ?still=1 to draw single pictures on request. */
 export const STILL = import.meta.env.DEV && new URLSearchParams(window.location.search).has('still')
 
 /** show(0.4) draws a point on the walk, show('look 0.17 0.9') turns the view there, show('walk 0.6') the way in, show('videos') a hall view. */
-export function installStills({ control, estate, journey, advance, gl }) {
+export function installStills({ control, estate, journey, media, advance, gl }) {
   let frame = 0
   const draw = () => advance((frame += 1 / 60))
   window.__estate = {
@@ -15,7 +15,7 @@ export function installStills({ control, estate, journey, advance, gl }) {
       Object.assign(control, { still: true, progress: Number(what) || 0, pose: null, doors: 0, inside: 0, clock: 3.2 })
       if (Number.isNaN(Number(what))) {
         const [name, t, turn] = what.split(' ')
-        if (name !== 'look') await estate.loadHall(placeholderTexture)
+        if (name !== 'look') await estate.loadHall(createPictures(media))
         if (name === 'look') {
           const at = journey(Number(t))
           at.turn.premultiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), Number(turn)))

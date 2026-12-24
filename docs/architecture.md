@@ -42,6 +42,12 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
   one view for checking.
 - `?level=high` or `?level=low` forces a quality level.
 
+## Client photos and videos
+
+The repository is public, so client media stays out of Git. `src/content/media.js` lists it and
+`public/media/` holds the files. Both are ignored by Git. The working copy is in the project
+files, in `integration/estate/media/`. Without it, every frame shows its placeholder.
+
 ## Third-party assets
 
 | Asset | Source | Licence |
