@@ -2,7 +2,7 @@
 // Everything is a placeholder until the real content arrives. `null` means "not
 // supplied yet": the interface must hide that item, never show an invented value.
 export const site = {
-  name: null,
+  name: 'Angelin Wedding Planner',
   logo: null,
   contact: { whatsapp: null, phone: null, email: null },
 }

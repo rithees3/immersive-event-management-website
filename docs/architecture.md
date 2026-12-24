@@ -10,7 +10,6 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
 | `src/experience/` | The page around the 3D canvas, and `estate/` with everything inside it |
 | `src/interface/` | Photo viewer and video player |
 | `public/estate/` | Models, stored light and pictures for the website |
-| `src/config/quality.js` | Desktop and phone rendering levels |
 | `src/content/site.js` | Business content and the list of event Mahals. All placeholders |
 | `src/lib/gsap.js` | The only place GSAP plugins are registered |
 | `scripts/build-preview.mjs` | Builds the private preview page |
@@ -22,12 +21,13 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
   The camera reads it every frame and follows a path. React does not re-render on scroll.
 - **Entering a Mahal:** "See Our Works" pauses the scroll, opens the doors and plays a
   separate camera move inside. Leaving returns to the same point on the path.
-- **Loading:** the estate loads before the walk starts. An interior loads only when someone
-  enters it. Nearer and farther versions come with stage D if speed needs them.
+- **Loading:** the walk starts with the far versions of the Mahals. Nearer versions load in the
+  background, and an interior loads only when someone enters it.
 - **Galleries and enquiry form:** normal HTML over the canvas, so text stays sharp and
   works with keyboards and screen readers.
 - **Models:** made in Blender, see [blender-workflow.md](blender-workflow.md). Optimised
-  `.glb` files are in `public/estate/`, `_hi` for high quality and `_lo` for light quality. Large Blender source files
+  `.glb` files are in `public/estate/`, in three
+  versions: `_hi`, `_lo` and `_far`. Large Blender source files
   stay out of Git, because GitHub rejects files over 100 MB.
 
 ## How the estate is drawn
@@ -40,7 +40,18 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
 - Polished floors and pools draw the scene a second time from below.
 - In development, `?still=1` stops the drawing loop and `window.__estate.show('videos')` draws
   one view for checking.
-- `?level=high` or `?level=low` forces a quality level.
+
+## Speed
+
+There is one quality, High, and no switch for visitors (owner's decision, 24 December 2026).
+
+- `estate/detail.js` shows each building in the version its distance needs. Reflections always
+  use the far version, and a reflection is kept until the camera moves.
+- `estate/pace.js` counts pictures a second and quietly adjusts sharpness, reflection size and
+  the distances for finer models, so slower devices stay smooth.
+- Reading the stone photographs is the largest cost of a picture. Only the paving uses the
+  slower, sharper way of reading.
+- In development, `?still=1&step=0` to `step=4` draws with one fixed step of `pace.js`.
 
 ## Client photos and videos
 

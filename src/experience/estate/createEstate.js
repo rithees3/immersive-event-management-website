@@ -26,6 +26,7 @@ import {
   Vector4,
   WebGLRenderTarget,
 } from 'three'
+import { createDetail } from './detail.js'
 import { loadColourResponse, loadModel, loadStone, loadTexture, ESTATE } from './loadAssets.js'
 import * as shaders from './shaders.js'
 import { createSurfaceTable } from './surfaces.js'
@@ -39,11 +40,11 @@ const REFLECTED = 1
  * Builds the estate and returns the few controls the page needs. Everything sits in one group
  * that turns Blender's axes (z up) into Three.js axes (y up).
  */
-export async function createEstate({ level, onProgress }) {
-  const detail = level === 'high' ? 'hi' : 'lo'
-  const names = [`gate_${detail}`, 'ground', 'plants', `wedding_${detail}`, ...MAHALS.map((m) => `${m}_${detail}`)]
+export async function createEstate({ onProgress }) {
+  // The walk starts with the far versions. Nearer ones follow in the background.
+  const first = ['gate_lo', 'gate_far', 'ground', 'plants', 'wedding_far', ...MAHALS.map((m) => `${m}_far`)]
   let done = 0
-  const total = names.length + 11
+  const total = first.length + 11
   const track = (promise) =>
     promise.then((value) => {
       onProgress(++done / total)
@@ -64,11 +65,11 @@ export async function createEstate({ level, onProgress }) {
         loadTexture('clouds.jpg'),
         loadTexture('around_garden.jpg'),
         loadTexture('around_gate.jpg'),
-        ...names.map(loadModel),
+        ...first.map(loadModel),
       ].map(track),
     )
   for (const map of [clouds, garden, forecourt]) map.wrapS = RepeatWrapping
-  const model = Object.fromEntries(names.map((name, i) => [name.replace(/_(hi|lo)$/, ''), files[i].scene]))
+  const model = Object.fromEntries(first.map((name, i) => [name, files[i].scene]))
 
   const mirror = new WebGLRenderTarget(16, 16, {
     type: HalfFloatType,
@@ -119,7 +120,7 @@ export async function createEstate({ level, onProgress }) {
     )
     place(mesh, local)
     mesh.name = node.name
-    if (options.reflected !== false) mesh.layers.enable(REFLECTED)
+    if (options.ground) mesh.renderOrder = 0.2
     const hinge = new Group()
     hinge.add(mesh)
     const holder = place(new Group(), node.userData.m ? matrixOf(node.userData.m) : new Matrix4())
@@ -127,67 +128,91 @@ export async function createEstate({ level, onProgress }) {
     holder.userData.hinge = hinge
     return holder
   }
+  const detail = createDetail({ loadModel, reflected: REFLECTED })
   const meshesIn = (root) => {
     const list = []
     root.traverse((o) => o.isMesh && list.push(o))
     return list
   }
-  const addAll = (root, group, pick = {}) => {
-    for (const node of meshesIn(root)) {
-      const built = solid(node)
-      group.add(built)
-      const door = /Door_([LR])$/.exec(node.name)
-      if (door) pick[door[1]] = built.userData.hinge
+  /** One building in up to three versions. `doors` collects the hinges of every version. */
+  const building = (parent, name, from, doors = { L: [], R: [] }) => {
+    const group = new Group()
+    parent.add(group)
+    const add = (version, root) => {
+      const holder = new Group()
+      for (const node of meshesIn(root)) {
+        if (node.name === 'Path_Lantern') continue
+        const built = solid(node)
+        holder.add(built)
+        const door = /Door_([LR])$/.exec(node.name)
+        if (!door) continue
+        const hinge = built.userData.hinge
+        hinge.rotation.copy(doors[door[1]][0]?.rotation ?? hinge.rotation)
+        doors[door[1]].push(hinge)
+      }
+      group.add(holder)
+      scene.updateMatrixWorld(true)
+      return holder
     }
-    return pick
+    detail.add(name, add, from)
+    return { group, doors }
   }
 
   // Gate, wall and pools
-  const gate = new Group()
-  const gateDoors = {}
-  for (const node of meshesIn(model.gate)) {
-    if (node.name === 'Path_Lantern') continue
-    const built = solid(node)
-    gate.add(built)
-    const door = /^Gate_Door_([LR])$/.exec(node.name)
-    if (door) gateDoors[door[1]] = built.userData.hinge
-  }
-  scene.add(gate)
+  const { doors: gateDoors } = building(scene, 'gate', { lo: model.gate_lo, far: model.gate_far })
 
-  // Lantern posts: one model, repeated
-  const lantern = meshesIn(model.gate).find((n) => n.name === 'Path_Lantern')
-  const lanternLocal = new Matrix4().compose(lantern.position, lantern.quaternion, lantern.scale)
-  const lanterns = new InstancedMesh(
-    lantern.geometry,
-    material(shaders.solidVertex, shaders.solidFragment, { uLocal: { value: lanternLocal } }, { side: DoubleSide, vertexColors: true }),
-    layout.lanterns.length,
-  )
-  layout.lanterns.forEach(([x, y, turn], i) => {
-    const at = new Matrix4().makeRotationZ(turn).setPosition(x, y, 0).multiply(lanternLocal)
-    lanterns.setMatrixAt(i, at)
-  })
-  lanterns.computeBoundingSphere()
-  lanterns.layers.enable(REFLECTED)
-  scene.add(lanterns)
+  // Lantern posts: two versions of one model, repeated. The nearest posts use the finer one.
+  const lanternSet = (root) => {
+    const node = meshesIn(root).find((n) => n.name === 'Path_Lantern')
+    const local = new Matrix4().compose(node.position, node.quaternion, node.scale)
+    const set = new InstancedMesh(
+      node.geometry,
+      material(shaders.solidVertex, shaders.solidFragment, { uLocal: { value: local } }, { side: DoubleSide, vertexColors: true }),
+      layout.lanterns.length,
+    )
+    set.userData.at = layout.lanterns.map(([x, y, turn]) => new Matrix4().makeRotationZ(turn).setPosition(x, y, 0).multiply(local))
+    set.userData.at.forEach((at, i) => set.setMatrixAt(i, at))
+    set.frustumCulled = false
+    scene.add(set)
+    return set
+  }
+  const nearPosts = lanternSet(model.gate_lo)
+  const farPosts = lanternSet(model.gate_far)
+  const mirrorPosts = lanternSet(model.gate_far)
+  mirrorPosts.layers.set(REFLECTED)
+  const sortedAt = new Vector3(Infinity, 0, 0)
+  const sortPosts = (eye) => {
+    if (sortedAt.distanceToSquared(eye) < 1) return
+    sortedAt.copy(eye)
+    nearPosts.count = farPosts.count = 0
+    layout.lanterns.forEach(([x, y], i) => {
+      const set = Math.hypot(x - eye.x, y - eye.y) < 14 ? nearPosts : farPosts
+      set.setMatrixAt(set.count++, set.userData.at[i])
+    })
+    nearPosts.instanceMatrix.needsUpdate = farPosts.instanceMatrix.needsUpdate = true
+  }
 
   // Everything the closed gate hides
   const inner = new Group()
   scene.add(inner)
-  const weddingDoors = addAll(model.wedding, inner)
-  for (const name of MAHALS) addAll(model[name], inner)
+  const { doors: weddingDoors } = building(inner, 'wedding', { far: model.wedding_far })
+  for (const name of MAHALS) building(inner, name, { far: model[`${name}_far`] })
 
   // Paving, lawn, plants
-  for (const node of meshesIn(model.ground)) scene.add(solid(node, { ground: true, reflected: false }))
+  for (const node of meshesIn(model.ground)) scene.add(solid(node, { ground: true }))
   const flat = (width, height, x, y, z, mat) => {
     const mesh = new Mesh(new PlaneGeometry(width, height), mat)
     mesh.position.set(x, y, z)
     scene.add(mesh)
     return mesh
   }
-  flat(96, 178, 0, 87, -0.15, material(shaders.pictureVertex, shaders.lawnFragment, { uMap: { value: lawnMap } }))
+  const lawn = flat(96, 178, 0, 87, -0.15, material(shaders.pictureVertex, shaders.lawnFragment, { uMap: { value: lawnMap } }))
+  lawn.renderOrder = 0.3
   for (const node of meshesIn(model.plants)) {
     if (node.name !== 'PLANTS') {
-      scene.add(solid(node))
+      const built = solid(node)
+      built.traverse((o) => o.layers.enable(REFLECTED))
+      scene.add(built)
       continue
     }
     const plants = new Mesh(
@@ -200,7 +225,8 @@ export async function createEstate({ level, onProgress }) {
     )
     plants.position.copy(node.position)
     plants.scale.copy(node.scale)
-    if (level === 'high') plants.layers.enable(REFLECTED)
+    plants.renderOrder = 0.1
+    plants.layers.enable(REFLECTED)
     scene.add(plants)
   }
 
@@ -225,12 +251,14 @@ export async function createEstate({ level, onProgress }) {
     material(shaders.skyVertex, shaders.skyFragment, { uClouds: { value: clouds } }, { side: BackSide, depthWrite: false }),
   )
   sky.frustumCulled = false
+  // Last of the solid things, so only the open sky is painted
+  sky.renderOrder = 0.5
   sky.layers.enable(REFLECTED)
 
   // Pools and fountains
   const water = material(shaders.waterVertex, shaders.waterFragment)
   for (const x of POOLS) flat(9.9, 13.6, x, 11, 0.1, water)
-  const spray = new Points(sprayGeometry(level === 'high' ? 1 : 0.45), material(shaders.sprayVertex, shaders.sprayFragment, {}, {
+  const spray = new Points(sprayGeometry(1), material(shaders.sprayVertex, shaders.sprayFragment, {}, {
     transparent: true,
     depthWrite: false,
   }))
@@ -255,11 +283,13 @@ export async function createEstate({ level, onProgress }) {
   let hallPromise = null
   const pictures = []
   const loadHall = (makePicture) => {
-    hallPromise ??= Promise.all([loadModel(`wedding_hall_${detail}`), loadTexture('around_hall.jpg')]).then(([file, around]) => {
+    hallPromise ??= Promise.all([loadModel('wedding_hall_lo'), loadModel('wedding_hall_far'), loadTexture('around_hall.jpg')]).then(([lo, far, around]) => {
       around.wrapS = RepeatWrapping
       hall = new Group()
       hall.userData.around = around
-      addAll(file.scene, hall)
+      hall.visible = false
+      scene.add(hall)
+      building(hall, 'wedding_hall', { lo: lo.scene, far: far.scene })
       for (const [name, f] of Object.entries(layout.frames)) {
         const picture = new Mesh(
           new PlaneGeometry(f.w, f.h),
@@ -274,8 +304,7 @@ export async function createEstate({ level, onProgress }) {
         pictures.push(picture)
         hall.add(picture)
       }
-      hall.visible = false
-      scene.add(hall)
+      scene.updateMatrixWorld(true)
       return hall
     })
     return hallPromise
@@ -337,8 +366,8 @@ export async function createEstate({ level, onProgress }) {
   scene.updateMatrixWorld(true)
 
   const turn = (pair, left, right) => {
-    pair.L.rotation.z = MathUtils.degToRad(left)
-    pair.R.rotation.z = MathUtils.degToRad(right)
+    for (const hinge of pair.L) hinge.rotation.z = MathUtils.degToRad(left)
+    for (const hinge of pair.R) hinge.rotation.z = MathUtils.degToRad(right)
   }
   const ease = (x) => MathUtils.smootherstep(x, 0, 1)
 
@@ -348,6 +377,7 @@ export async function createEstate({ level, onProgress }) {
     pictures,
     shared,
     loadHall,
+    detail,
     get hallReady() {
       return hall !== null
     },
@@ -368,6 +398,8 @@ export async function createEstate({ level, onProgress }) {
       shared.uEnv.value = inside > 0.5 && hall ? hall.userData.around : eye.z > -1 ? forecourt : garden
       shared.uMirrorHeight.value = mirrorLevel
       sky.position.copy(eye)
+      detail.update(shared.uEye.value, inside > 0.5)
+      sortPosts(shared.uEye.value)
     },
     drawMirror,
     mirrorOn(on) {

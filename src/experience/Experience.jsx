@@ -1,8 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SRGBColorSpace, VideoTexture } from 'three'
-import { detectQuality, QUALITY } from '../config/quality.js'
-import { events } from '../content/site.js'
+import { events, site } from '../content/site.js'
 import { PhotoViewer } from '../interface/PhotoViewer.jsx'
 import { VideoPlayer } from '../interface/VideoPlayer.jsx'
 import { ScrollTrigger, useGSAP } from '../lib/gsap.js'
@@ -30,7 +29,6 @@ export default function Experience() {
   const page = useRef(null)
   // Shared with the 3D scene every frame, so it is deliberately not React state.
   const [control] = useState(() => ({ progress: 0, canEnter: false }))
-  const [level, setLevel] = useState(() => new URLSearchParams(window.location.search).get('level') ?? detectQuality())
   const [loaded, setLoaded] = useState(0)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState(null)
@@ -40,8 +38,6 @@ export default function Experience() {
   const [photo, setPhoto] = useState(null)
   const [video, setVideo] = useState(null)
   const [player, setPlayer] = useState(false)
-  const [speed, setSpeed] = useState(null)
-  const [showSpeed, setShowSpeed] = useState(false)
   const clip = useRef(null)
 
   const photos = useMemo(() => Array.from({ length: FRAMES }, (_, i) => wedding.photos[i] ?? null), [])
@@ -129,27 +125,17 @@ export default function Experience() {
     return () => window.removeEventListener('keydown', onKey)
   }, [place, photo, player, video, leave, stopVideo])
 
-  const changeLevel = () => {
-    stopVideo()
-    setPlace('path')
-    setReady(false)
-    setLoaded(0)
-    setLevel((l) => (l === 'high' ? 'low' : 'high'))
-  }
-
   return (
     <main ref={page} className="walk">
       <div className="stage" data-place={place}>
         <Canvas
-          key={level}
           flat
           frameloop={STILL ? 'never' : 'always'}
-          dpr={Math.min(window.devicePixelRatio, QUALITY[level].dpr)}
+          dpr={1}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
           aria-label="A walk through the royal estate"
         >
           <EstateScene
-            level={level}
             control={control}
             place={place}
             view={view}
@@ -157,7 +143,6 @@ export default function Experience() {
             onProgress={setLoaded}
             onReady={() => setReady(true)}
             onPlace={setPlace}
-            onFrame={setSpeed}
             onError={(error) => {
               console.error(error)
               setFailure(error.message)
@@ -172,7 +157,7 @@ export default function Experience() {
             <p>The estate could not load. Reload the page to try again.</p>
           ) : (
             <>
-              <p>Preparing the estate</p>
+              <p className="veil__name">{site.name}</p>
               <progress value={loaded} max="1" aria-label="Loading" />
             </>
           )}
@@ -260,19 +245,6 @@ export default function Experience() {
           }
         }}
       />
-
-      {ready && !STILL && (
-        <div className="speed">
-          <button type="button" aria-expanded={showSpeed} onClick={() => setShowSpeed((s) => !s)}>
-            {showSpeed && speed ? `${Math.round(speed.rate)} pictures a second` : 'Speed'}
-          </button>
-          {showSpeed && (
-            <button type="button" onClick={changeLevel}>
-              Quality: {QUALITY[level].label}
-            </button>
-          )}
-        </div>
-      )}
     </main>
   )
 }

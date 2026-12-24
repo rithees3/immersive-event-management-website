@@ -45,7 +45,6 @@ button[aria-pressed='true'] {
   outline-offset: 3px;
 }
 
-.loading,
 .veil {
   position: fixed;
   inset: 0;
@@ -63,6 +62,12 @@ button[aria-pressed='true'] {
   margin: 0;
   padding-inline: 1rem;
   text-align: center;
+}
+
+.veil__name {
+  font-size: clamp(1.25rem, 5vw, 2rem);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .veil progress {
@@ -171,19 +176,6 @@ button[aria-pressed='true'] {
 .frames button:focus-visible {
   opacity: 1;
   pointer-events: auto;
-}
-
-.speed {
-  position: fixed;
-  top: max(0.75rem, env(safe-area-inset-top));
-  right: 0.75rem;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  justify-content: flex-end;
-  font-size: 0.875rem;
-  font-variant-numeric: tabular-nums;
 }
 
 .viewer {

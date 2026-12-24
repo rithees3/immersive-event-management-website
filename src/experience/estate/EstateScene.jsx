@@ -6,6 +6,7 @@ import { gsap } from '../../lib/gsap.js'
 import { applyLens, blendPose, createJourney, createView, createWalkIn, toWorld } from './cameraRig.js'
 import { createEstate } from './createEstate.js'
 import { createPictures } from './pictures.js'
+import { createPace, pace } from './pace.js'
 import { installStills, STILL } from './stillPictures.js'
 
 const raycaster = new Raycaster()
@@ -14,21 +15,21 @@ const size = new Vector2()
 
 /**
  * Draws the estate and moves the camera. `control` is a plain object shared with the page:
- * the page writes scroll progress and pointer movement into it, and reads the speed back.
+ * the page writes scroll progress into it.
  */
-export function EstateScene({ level, control, place, view, media, onProgress, onReady, onPlace, onFrame, onError }) {
+export function EstateScene({ control, place, view, media, onProgress, onReady, onPlace, onError }) {
   const { gl, camera, setDpr, advance } = useThree()
   const [estate, setEstate] = useState(null)
   const rig = useRef({ progress: 0, walk: null, step: { t: 0 }, look: new Vector2(), from: null, blend: { t: 1 }, last: null })
   const callbacks = useRef({})
   useEffect(() => {
-    callbacks.current = { onProgress, onReady, onPlace, onFrame, onError }
+    callbacks.current = { onProgress, onReady, onPlace, onError }
   })
 
   useEffect(() => {
     let live = true
     let built = null
-    createEstate({ level, onProgress: (p) => live && callbacks.current.onProgress(p) })
+    createEstate({ onProgress: (p) => live && callbacks.current.onProgress(p) })
       .then((result) => {
         built = result
         if (!live) return built.dispose()
@@ -40,7 +41,7 @@ export function EstateScene({ level, control, place, view, media, onProgress, on
       live = false
       built?.dispose()
     }
-  }, [level])
+  }, [])
 
   const journey = useMemo(() => estate && createJourney(estate.layout.journey), [estate])
   const views = useMemo(
@@ -158,7 +159,9 @@ export function EstateScene({ level, control, place, view, media, onProgress, on
   }, [estate, gl, camera, place, control])
 
   // Lower the sharpness when a device cannot keep up, and raise it again when it can
-  const speed = useRef({ frames: 0, since: 0, dpr: gl.getPixelRatio(), hold: 0 })
+  const speed = useRef(null)
+  speed.current ??= createPace(gl)
+  const mirrored = useRef([])
 
   useFrame((state, delta) => {
     if (!estate) return
@@ -167,23 +170,12 @@ export function EstateScene({ level, control, place, view, media, onProgress, on
 
     // Before drawing, because a change of sharpness clears the picture
     const s = speed.current
-    s.frames++
-    if (now - s.since > 1) {
-      const rate = s.frames / (now - s.since)
-      callbacks.current.onFrame({ rate })
-      if (!control.still && document.visibilityState === 'visible') {
-        const most = Math.min(window.devicePixelRatio, level === 'high' ? 1.75 : 1.5)
-        s.hold = rate < 40 ? s.hold - 1 : rate > 57 ? s.hold + 0.34 : 0
-        const next = MathUtils.clamp(s.hold <= -2 ? s.dpr * 0.85 : s.hold >= 3 ? s.dpr * 1.1 : s.dpr, Math.min(0.6, most), most)
-        if (next !== s.dpr) {
-          s.dpr = next
-          s.hold = 0
-          setDpr(next)
-        }
-      }
-      s.frames = 0
-      s.since = now
+    if (!control.still) {
+      pace(s, now, () => estate.detail.loadMore())
+      const sharpness = s.sharpness(state.size)
+      if (Math.abs(sharpness - gl.getPixelRatio()) > 0.01) setDpr(sharpness)
     }
+    Object.assign(estate.detail.limits, s.step.limits)
 
     const step = control.still ? 1 : 1 - Math.exp(-delta * 4.5)
     r.progress += ((control.progress ?? 0) - r.progress) * step
@@ -225,21 +217,21 @@ export function EstateScene({ level, control, place, view, media, onProgress, on
 
     gl.info.autoReset = false
     gl.info.reset()
-    if (level === 'high' || inHall > 0.5) {
-      const share = level === 'high' ? 0.5 : 0.35
-      size.multiplyScalar(share).round()
+    // A reflection stays correct until the camera or something it shows moves.
+    size.multiplyScalar(s.step.mirror).round()
+    const seen = [...camera.matrixWorld.elements, ...camera.projectionMatrix.elements, size.x, size.y, estate.detail.changes, doors, mirrorLevel]
+    if (seen.some((value, i) => value !== mirrored.current[i])) {
+      mirrored.current = seen
       estate.drawMirror(gl, estate.world, camera, mirrorLevel, size)
-      estate.mirrorOn(true)
-    } else {
-      estate.mirrorOn(false)
     }
+    estate.mirrorOn(true)
     gl.render(estate.world, camera)
   }, 1)
 
   useEffect(() => {
     if (!estate) return
     control.estate = estate
-    if (STILL) installStills({ control, estate, journey, media, advance, gl })
+    if (STILL) installStills({ control, estate, journey, media, speed: speed.current, advance, gl })
   }, [estate, control, journey, media, advance, gl])
 
   return null

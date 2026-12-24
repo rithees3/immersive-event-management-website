@@ -72,7 +72,7 @@ export async function loadStone() {
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.minFilter = LinearMipmapLinearFilter
   texture.magFilter = LinearFilter
-  texture.anisotropy = 8
+  texture.anisotropy = 4
   texture.generateMipmaps = true
   texture.needsUpdate = true
   return texture

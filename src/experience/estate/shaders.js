@@ -81,6 +81,7 @@ export const solidVertex = /* glsl */ `
 
 export const solidFragment = /* glsl */ `
   precision highp sampler2DArray;
+  #define STONE_PIXELS 1024.0
   uniform sampler2DArray uStone;
   uniform sampler2D uGround;
   uniform sampler2D uMirror;
@@ -100,17 +101,32 @@ export const solidFragment = /* glsl */ `
   ${FINISH}
   ${SURROUNDINGS}
 
-  // The photograph is laid on from the three sides, so no part needs unwrapping.
-  vec4 photograph(float layer, vec3 at, vec3 facing) {
-    vec3 w = pow(abs(facing), vec3(6.0));
-    w /= w.x + w.y + w.z;
+  // The photograph is laid on from the three sides, so no part needs unwrapping. Reading it is
+  // the largest cost of the whole picture, so a side that hardly shows is left out, and only the
+  // paving, which is seen at a low angle, uses the slower and sharper way of reading.
+  vec4 side(vec2 at, vec2 dx, vec2 dy, float layer) {
+    #ifdef GROUND
+      return textureGrad(uStone, vec3(at, layer), dx, dy);
+    #else
+      float spread = sqrt(length(dx) * length(dy)) * STONE_PIXELS;
+      return textureLod(uStone, vec3(at, layer), log2(max(spread, 1e-6)));
+    #endif
+  }
+
+  vec4 photograph(float layer, vec3 at, vec3 facing, float away) {
     vec3 dx = dFdx(at), dy = dFdy(at);
-    vec4 sum = vec4(0.0);
+    vec3 w = abs(facing);
     if (layer > 1.5) at = at.zxy, dx = dx.zxy, dy = dy.zxy, w = w.zxy;
-    if (w.x > 0.03) sum += w.x * textureGrad(uStone, vec3(at.yz, layer), dx.yz, dy.yz);
-    if (w.y > 0.03) sum += w.y * textureGrad(uStone, vec3(at.xz, layer), dx.xz, dy.xz);
-    if (w.z > 0.03) sum += w.z * textureGrad(uStone, vec3(at.xy, layer), dx.xy, dy.xy);
-    return sum / max(0.01, (w.x > 0.03 ? w.x : 0.0) + (w.y > 0.03 ? w.y : 0.0) + (w.z > 0.03 ? w.z : 0.0));
+    float main_ = max(w.x, max(w.y, w.z));
+    float least = away > 14.0 ? 1.0 : 0.72;
+    w *= step(main_ * least, w);
+    w *= w * w;
+    w *= w;
+    vec4 sum = vec4(0.0);
+    if (w.x > 0.0) sum += w.x * side(at.yz, dx.yz, dy.yz, layer);
+    if (w.y > 0.0) sum += w.y * side(at.xz, dx.xz, dy.xz, layer);
+    if (w.z > 0.0) sum += w.z * side(at.xy, dx.xy, dy.xy, layer);
+    return sum / (w.x + w.y + w.z);
   }
 
   void main() {
@@ -123,12 +139,12 @@ export const solidFragment = /* glsl */ `
     vec3 base = vTint.rgb;
     float rough = vStone.z;
     if (vStone.x > -0.5) {
-      vec4 photo = photograph(vStone.x, vLocal * vStone.y, normalize(vFace));
+      vec4 photo = photograph(vStone.x, vLocal * vStone.y, normalize(vFace), away);
       float value = max(photo.r, max(photo.g, photo.b));
       base *= value - (value - photo.rgb) * vTint.w;
       rough = mix(vStone.z, vStone.w, clamp((photo.a - 0.2) / 0.7, 0.0, 1.0));
       // Broad weathering, so the repeat of the photograph does not show.
-      float wear = texture(uStone, vec3(vLocal.xy * 0.045 + vLocal.z * 0.031, 0.0)).a;
+      float wear = textureLod(uStone, vec3(vLocal.xy * 0.045 + vLocal.z * 0.031, 0.0), 2.0).a;
       base *= mix(0.84, 1.08, clamp(wear * 1.6 - 0.3, 0.0, 1.0));
     }
 
@@ -155,15 +171,15 @@ export const solidFragment = /* glsl */ `
 
     if (uMirrorOn > 0.5 && n.z > 0.97 && abs(vWorld.z - uMirrorHeight) < 0.03 && rough < 0.45) {
       vec2 at = vMirror.xy / vMirror.w;
-      vec2 ripple = (texture(uStone, vec3(vWorld.xy * 0.21, 0.0)).ra - 0.5) * 0.012;
+      vec2 ripple = (textureLod(uStone, vec3(vWorld.xy * 0.21, 0.0), 1.0).ra - 0.5) * 0.012;
       float blur = 1.0 + rough * 9.0;
       vec3 seen = vec3(0.0);
       // Polished stone smears a reflection towards the viewer.
-      for (int i = 0; i < 5; i++) {
-        float step = (float(i) - 2.0) * rough * 0.045;
+      for (int i = 0; i < 3; i++) {
+        float step = (float(i) - 1.0) * rough * 0.08;
         seen += textureLod(uMirror, at + ripple + vec2(0.0, step), blur).rgb;
       }
-      around = seen / 5.0;
+      around = seen / 3.0;
     }
 
     vec3 color = base * (1.0 - vKind.x) * light;

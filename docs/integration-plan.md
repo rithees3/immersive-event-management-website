@@ -172,15 +172,16 @@ Mahal opens and has its hall, ten photo frames, ten video frames and cinema scre
 | Item | Result |
 |---|---|
 | Light | The evening light is calculated in Blender Cycles and stored in the models, so the browser has no live lights |
-| Download | High quality about 28 MB, light quality about 20 MB. The hall loads when someone enters |
-| Detail | Up to 5.6 million triangles in one picture at high quality, reflections included |
-| Quality | Chosen by device, with a switch on the page. Sharpness drops by itself if a device is slow |
+| Download | About 14 MB before the walk starts. Finer models and the hall follow later |
+| Detail | 0.4 to 1 million triangles in one picture, reflections included |
+| Quality | Always High. Sharpness adjusts by itself so that slower devices stay smooth |
 | Movement | Scroll opens the gate and walks the path. Drag looks around. Water, fountains and reflections move |
 | Hall | Click a photo frame for the viewer, or a video frame for the cinema screen and full screen |
 | Placeholders | Photo frames are numbered and empty. Every video frame plays one test clip |
 
-Not measured: real speed. The build machine has no graphics card, so the Speed button on the
-page shows the number on the owner's own computer and phone. Stages D and E depend on it.
+The first version ran at 5 to 9 pictures a second on the owner's computer. This one draws 5 to 9
+times fewer triangles, and the drawing work measured on the build machine fell to about a
+quarter. Speed on the owner's devices still has to be confirmed before stage D.
 
 Known differences from the Blender pictures: plants are made of leaf cards, reflections do not
 blur with distance, and light does not change when a door moves.
