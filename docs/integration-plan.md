@@ -1,0 +1,132 @@
+# Seven Mahals: inspection and integration plan
+
+24 December 2026. Status: **waiting for the owner's approval.** Nothing has been exported to
+the website or merged. The seven Blender files were only read, not changed.
+
+## 1. Inspection result
+
+| Mahal | Width x depth x height | Doors | Interior | Media positions | Export today |
+|---|---|---|---|---|---|
+| Wedding | 16.5 x 16.1 x 17.4 m | Open to 95 degrees | Complete | 10 photos, 10 videos, cinema | Not ready |
+| Engagement | 12.5 x 13.3 x 13.2 m | Open to 95 degrees | Complete | 10 photos, 10 videos, cinema | Not ready |
+| Reception | 16.0 x 14.5 x 15.0 m | Open to 95 degrees | Complete | 10 photos, 10 videos, cinema | Not ready |
+| Corporate | 16.0 x 15.9 x 17.6 m | Open to 95 degrees | Complete | 10 photos, 10 videos, cinema | Not ready |
+| Birthday | 12.5 x 13.3 x 13.5 m | Open to 95 degrees | Complete | 10 photos, 10 videos, cinema | Not ready |
+| Social | 12.5 x 13.2 x 13.6 m | Open to 95 degrees | Complete | 10 photos, 10 videos, cinema | Not ready |
+| Our Services | 38.3 x 24.4 x 27.1 m | Open to 95 degrees | Complete | 8 displays, 8 name plates, screen | Not ready |
+
+Sizes include roof edges and steps.
+
+### What is consistent
+
+- All files use metres. Every floor is 0.75 m above ground, with the same five steps.
+- All use the same carved parts, stone, teak and gold at the same texture size.
+- The sun has the same direction, colour and strength in every file.
+- Every building faces the same way. All doors are two leaves that open inward on their own
+  hinges, and never touch the walls.
+- Every interior sits fully inside its own building, behind its real doorway.
+- All 143 media positions have their own material and correct image mapping.
+- No people are left in any file.
+
+### What needs correcting
+
+| # | Finding | Where | Correction |
+|---|---|---|---|
+| 1 | The two leaves pass slightly through each other at the start of opening. The cause is the brass strip added where they meet | All seven | Reshape the strip and let the right leaf start first |
+| 2 | Warm wall lights are much stronger than on the others | Wedding | One lighting set-up for the whole estate |
+| 3 | Seats are 36 cm high instead of about 47 cm, because the smaller halls were scaled down as a whole | Engagement, Birthday, Social. Reception slightly | Restore furniture to real size |
+| 4 | Sign lettering looks small beside the others | Engagement, Reception | Enlarge the lettering |
+| 5 | Buildings are wider than the first plan once roof edges are counted. Reception is 16 m, not 10.5 m | Reception most, Wedding and Corporate by under half a metre | Widen the garden, section 3 |
+| 6 | The three smaller Mahals are about 2 m taller than the blueprint, from raising their domes so they can be seen | Engagement, Birthday, Social | Keep. They still read as smaller than Wedding and Corporate |
+
+### Why they are not ready for Three.js yet
+
+A test export of each file worked, and the doors, their animations and all media positions
+came through. The files are still far too heavy, and stone and wood lose their look:
+
+| Mahal | Triangles now | Test file | Target, outside + inside |
+|---|---|---|---|
+| Wedding | 1.50 million | 67 MB | 450,000 and 11 MB |
+| Engagement | 1.02 million | 50 MB | 450,000 and 11 MB |
+| Reception | 1.36 million | 62 MB | 450,000 and 11 MB |
+| Corporate | 1.17 million | 59 MB | 450,000 and 11 MB |
+| Birthday | 1.03 million | 52 MB | 450,000 and 11 MB |
+| Social | 1.09 million | 53 MB | 450,000 and 11 MB |
+| Our Services | 3.68 million | 149 MB | 650,000 and 14 MB |
+
+- Stone, wood and gold use Blender-only effects, and buildings and doors have no texture
+  mapping. Both must be converted.
+- All light comes from about 50 to 60 lamps per file, too many for a browser. It must be baked.
+- An automatic reduction trial took Engagement to 209,000 triangles and 2.7 MB. The same
+  settings left Our Services at 1.43 million, so its carving and screens need manual work.
+  Visual quality of these trials has not been judged.
+
+## 2. The integration project
+
+A new file, `royal_estate_v01.blend`, links to **copies** of the seven files. The originals
+stay as they are. Corrections are made in the copies, and every stage is saved as a new
+version.
+
+## 3. Estate layout
+
+![Estate plan](blueprint/integration-plan.svg)
+
+- Wedding, Corporate, Birthday, Social and Our Services keep their approved positions.
+- **Engagement (left) and Reception (right)** go 30 m from the gate and 32 m from the centre.
+  At the 33 m spot proposed earlier, the real buildings would cover up to 37% of Wedding and
+  Corporate in the first view through the gate. Here they cover almost nothing, and their side paths pass behind the pools.
+- The garden grows from 76 to 90 m wide so every roof edge fits. The tree belt moves out.
+- Everything else keeps the approved layout: gate, 7 m central path, lotus pools with
+  fountains, lanterns, flower borders and curved side paths. Trees, hedges and flowers use
+  the approved Wedding garden style.
+
+## 4. Making it one palace, not seven models
+
+1. One sunset sky, one sun and one set of warm lights for everything.
+2. One shared set of stone, teak and gold textures, so colours match and download once.
+3. The same paving, edging, hedges and lanterns run from the gate to every doorstep.
+4. Light is baked with all buildings in place, so shadows and glow cross between them.
+5. Soft evening haze and distance colour tie near and far together.
+6. One unbroken camera journey, with no loading screen between Mahals.
+
+## 5. Export to Three.js
+
+| Step | What happens |
+|---|---|
+| Prepare | Split each Mahal into outside, inside and two doors. Add texture mapping |
+| Reduce | Near, middle and far versions. Deep carving stays real, fine carving becomes surface texture |
+| Bake | Warm light and shade are stored in textures |
+| Export | One compressed `.glb` per outside and per inside |
+| Repeat | Trees, hedges, lanterns and flowers are stored once and repeated |
+
+Loading order: gate first, then the estate in its far versions, then nearer versions as the
+camera approaches. An interior loads only when its Mahal is chosen, and is released after.
+
+## 6. Interaction
+
+- Closed gate, click, gate opens, camera moves down the path.
+- Each Mahal highlights and shows its name. Click it, the doors open and the camera walks in.
+- Photos open in a full-screen lightbox. Videos play on the cinema screen. Details are in
+  [interior-gallery-plan.md](interior-gallery-plan.md).
+- Exit walks back out to the same place on the path.
+- Our Services ends the journey with the enquiry desk: form, WhatsApp and call.
+
+## 7. Order of work
+
+| Stage | Result | You approve |
+|---|---|---|
+| A. Corrections and layout | Fixes 1 to 5, all seven placed in `royal_estate_v01.blend` with gate, path and pools | Aerial view and view through the gate |
+| B. Finished landscape | Gate, walls, trees, flowers, fountains and one sunset light | Rendered journey, gate to Our Services |
+| C. Browser proof | Gate, garden and Wedding Mahal running in the website, with doors and gallery | Look and speed on your computer and phone |
+| D. All Mahals in the browser | The other six, one at a time | Each Mahal |
+| E. Finish | Your photos, videos and services, sound, phone version, testing | Launch |
+
+Stage C is the main risk. The browser will look close to the renders, not identical, and
+stages D and E depend on the speed it reaches on real devices.
+
+## 8. Needed from the owner
+
+- The interior reference image, which has not arrived.
+- List of services, and names for the plates.
+- Logo, business name, WhatsApp number, phone number and email.
+- Photos and videos for each event. Only needed for stage E.

@@ -3,7 +3,8 @@
 From the owner's master brief of 24 December 2026. This plan adds to
 [modeling-blueprint.md](modeling-blueprint.md) and wins where the two differ.
 Status: **quality test and sample interior approved.** The other six Mahals are built in
-Blender and waiting for review.
+Blender. The next steps are in [integration-plan.md](integration-plan.md), which wins where the
+two differ.
 
 ## 1. What is in the scene now
 
