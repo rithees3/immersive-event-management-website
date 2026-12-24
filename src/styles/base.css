@@ -1,0 +1,57 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: #1c1917;
+  background: #f5f5f4;
+}
+
+.loading {
+  padding: 1.5rem;
+}
+
+.check {
+  height: 300vh;
+}
+
+.check__stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+}
+
+.check__panel {
+  position: fixed;
+  inset: auto auto 1rem 1rem;
+  max-width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem 1.25rem;
+  background: #fff;
+  border-radius: 0.5rem;
+}
+
+.check__panel h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.125rem;
+}
+
+.check__panel p {
+  margin: 0 0 0.75rem;
+}
+
+.check__panel dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0;
+}
+
+.check__panel dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
