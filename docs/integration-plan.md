@@ -1,7 +1,7 @@
 # Seven Mahals: inspection and integration plan
 
-24 December 2026. Status: **waiting for the owner's approval.** Nothing has been exported to
-the website or merged. The seven Blender files were only read, not changed.
+24 December 2026. Status: **plan approved. Stage A is built and waiting for review.** Nothing
+has been exported to the website. The seven original Blender files are unchanged.
 
 ## 1. Inspection result
 
@@ -123,6 +123,25 @@ camera approaches. An interior loads only when its Mahal is chosen, and is relea
 
 Stage C is the main risk. The browser will look close to the renders, not identical, and
 stages D and E depend on the speed it reaches on real devices.
+
+### Stage A result
+
+| Item | Result |
+|---|---|
+| Door leaves | New closing strip, right leaf leads. No contact at any checked position, in all seven Mahals and the gate |
+| Seats | 51 cm high in Engagement, Reception, Birthday and Social, same as the other halls |
+| Signs | Engagement and Reception lettering 1.7 times larger |
+| Wedding wall lights | Same strength as the other event Mahals |
+| Materials | All seven use one shared stone, teak and gold file |
+| Gate | Carved gate and boundary wall at the blueprint size, with two hinged doors |
+| Spacing | At least 11 m between buildings and 2.6 m to the tree line |
+| View from the gate | Wedding and Corporate fronts fully visible. Birthday and Social are partly covered by the first pair and garden trees |
+
+`royal_estate_v01.blend` links to the seven `_v02` copies and `shared_materials.blend`, so all
+nine files must stay in one folder. Frames 1 to 74 open the gate. Each Mahal's doors then have
+their own marker: Engagement 100, Reception 200, Wedding 300, Corporate 400, Birthday 500,
+Social 600, Our Services 700. While the gate is closed at frame 0, the Mahals and trees are
+not rendered.
 
 ## 8. Needed from the owner
 
