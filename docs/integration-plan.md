@@ -157,7 +157,8 @@ is kept.
 | Light | One sky, one low sun, warm lamps, and evening haze that grows with distance |
 | Camera | `Cam_Journey`, frames 0 to 790, from the closed gate to the open doors of Our Services |
 
-Measured in the file: no plant covers any door or sign from its front camera, and the central
+Measured in the file: at most 0.1% of any Mahal's upper parts show over the wall while the gate
+is closed, because blossom trees stand behind it. No plant covers any door or sign from its front camera, and the central
 path and all six side paths are clear.
 
 All plants are modeled for this project, with no third-party plant models. The water does not
