@@ -1,8 +1,9 @@
 # Mahal interiors and media gallery
 
-From the owner's interior brief of 24 December 2026. Status: **sample interior (Wedding
-Functions) waiting for approval.** No other Mahal is changed until then. The owner's interior
-reference image has not arrived yet, so the sample follows the written brief.
+From the owner's interior brief of 24 December 2026. The owner approved the sample
+interior (Wedding Functions) the same day. Status: **the other six Mahals are built in Blender
+and waiting for review.** The owner's interior reference image has not arrived, so the interiors
+follow the written brief.
 
 ## 1. How each interior is designed
 
@@ -18,8 +19,8 @@ own character, matching its exterior.
 | Reception | Curved Bengal ceiling, long banquet proportions, champagne gold |
 | Birthday Functions | Curved ceiling, turquoise inlay, brighter light |
 | Corporate Events | Smooth dome, geometric star screens, restrained gold |
-| Social Celebrations | Three-bay lounge arches, coral and amber accents |
-| Our Services | Different layout: a two-storey hall with one alcove per service |
+| Social Celebrations | Three shallow domes, three chandeliers, coral and amber accents |
+| Our Services | Different layout: two storeys, a gallery above, eight service alcoves, a large screen and an enquiry desk |
 
 ## 2. How 10 photos and 10 videos are arranged
 
@@ -33,8 +34,13 @@ Sample hall: 12.8 m wide, 9.7 m deep, 6.4 m to the ceiling and about 9 m to the 
 | End wall, left and right | Videos 1 to 3 and 4 to 6 |
 | Entrance wall, either side of the doors | Videos 7 to 8 and 9 to 10 |
 
-The three smaller Mahals (10.5 m wide) have shorter walls. They keep all 20 items, with four
-photos on each side wall and one photo beside the videos on each side of the doors.
+All six event Mahals use this arrangement. The three 10.5 m wide Mahals and Reception are lower,
+so their halls, frames and screens are the same design at 76% and 86% of the size.
+
+**Our Services** has no photo or video quota. Each alcove holds one large display and a name
+plate: `Services_Display_01` to `_08` and `Services_Name_01` to `_08`. `Services_Screen` is for
+a company film and `Services_Enquiry_Desk` can open the enquiry form. The number of alcoves
+in use depends on the owner's list of services, which is still missing.
 
 Every frame and screen is a separate object with its own material and full-size image
 mapping, named `Wedding_Photo_01` to `_10`, `Wedding_Video_01` to `_10` and `Wedding_Cinema`.

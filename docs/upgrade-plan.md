@@ -86,5 +86,5 @@ dense leaves lose the most.
 | 6. Our Services | Main palace and services hall | The finale |
 | 7. Final tuning | Phone version, loading, light | The whole journey |
 
-Step 2 comes early on purpose. It proves the quality survives in the browser before six more
-buildings are made.
+The owner approved steps 1 and 1b on 24 December 2026 and asked for all the Mahals before the
+browser proof, so steps 5 and 6 now come before step 2.
