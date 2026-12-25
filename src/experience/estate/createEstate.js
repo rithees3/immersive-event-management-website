@@ -112,7 +112,7 @@ export async function createEstate({ onProgress }) {
     const local = new Matrix4().compose(node.position, node.quaternion, node.scale)
     const mesh = new Mesh(
       node.geometry,
-      material(shaders.solidVertex, shaders.solidFragment, { uLocal: { value: local } }, {
+      material(shaders.solidVertex, shaders.solidFragment, { uLocal: { value: local }, ...(options.around && { uEnv: { value: options.around } }) }, {
         side: DoubleSide,
         vertexColors: true,
         defines: options.ground ? { GROUND: 1 } : {},
@@ -134,8 +134,9 @@ export async function createEstate({ onProgress }) {
     root.traverse((o) => o.isMesh && list.push(o))
     return list
   }
-  /** One building in up to three versions. `doors` collects the hinges of every version. */
-  const building = (parent, name, from, inside = false) => {
+  /** One building in up to three versions. The hinges of every version are collected.
+   * `around` is what a hall's polished floor and gold reflect, also while seen from outside. */
+  const building = (parent, name, from, around = null) => {
     const doors = { L: [], R: [] }
     const group = new Group()
     parent.add(group)
@@ -143,7 +144,7 @@ export async function createEstate({ onProgress }) {
       const holder = new Group()
       for (const node of meshesIn(root)) {
         if (node.name === 'Path_Lantern') continue
-        const built = solid(node)
+        const built = solid(node, { around })
         holder.add(built)
         const door = /Door_([LR])$/.exec(node.name)
         if (!door) continue
@@ -155,7 +156,7 @@ export async function createEstate({ onProgress }) {
       scene.updateMatrixWorld(true)
       return holder
     }
-    detail.add(name, add, from, inside)
+    detail.add(name, add, from, around !== null)
     return { group, doors }
   }
 
@@ -309,7 +310,7 @@ export async function createEstate({ onProgress }) {
     const group = new Group()
     group.visible = false
     scene.add(group)
-    building(group, `${id}_hall`, { lo: lo.scene, far: far.scene }, true)
+    building(group, `${id}_hall`, { lo: lo.scene, far: far.scene }, around)
     for (const [name, f] of Object.entries(layout.halls[id].frames)) {
       const picture = new Mesh(
         new PlaneGeometry(f.w, f.h),
