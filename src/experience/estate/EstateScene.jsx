@@ -17,13 +17,13 @@ const size = new Vector2()
  * Draws the estate and moves the camera. `control` is a plain object shared with the page:
  * the page writes scroll progress into it.
  */
-export function EstateScene({ control, place, view, media, onProgress, onReady, onPlace, onError }) {
+export function EstateScene({ control, place, inside: hallId, view, media, onProgress, onReady, onPlace, onError, onHallError }) {
   const { gl, camera, setDpr, advance } = useThree()
   const [estate, setEstate] = useState(null)
   const rig = useRef({ progress: 0, walk: null, step: { t: 0 }, look: new Vector2(), from: null, blend: { t: 1 }, last: null })
   const callbacks = useRef({})
   useEffect(() => {
-    callbacks.current = { onProgress, onReady, onPlace, onError }
+    callbacks.current = { onProgress, onReady, onPlace, onError, onHallError }
   })
 
   useEffect(() => {
@@ -34,7 +34,6 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
         built = result
         if (!live) return built.dispose()
         setEstate(result)
-        callbacks.current.onReady()
       })
       .catch((error) => live && callbacks.current.onError(error))
     return () => {
@@ -43,22 +42,28 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
     }
   }, [])
 
+  useEffect(() => {
+    if (!estate) return
+    control.estate = estate
+    callbacks.current.onReady()
+  }, [estate, control])
+
   const journey = useMemo(() => estate && createJourney(estate.layout.journey), [estate])
   const views = useMemo(
-    () => estate && Object.fromEntries(Object.entries(estate.layout.wedding.views).map(([k, v]) => [k, createView(v)])),
-    [estate],
+    () => estate && Object.fromEntries(Object.entries(estate.layout.halls[hallId].views).map(([k, v]) => [k, createView(v)])),
+    [estate, hallId],
   )
 
-  // Walking in and out of the Wedding Mahal
+  // Walking in and out of a Mahal
   useEffect(() => {
     if (!estate) return undefined
     const r = rig.current
     if (place === 'opening') {
       let live = true
       estate
-        .loadHall(createPictures(media))
+        .loadHall(hallId, createPictures(media))
         .then(() => live && callbacks.current.onPlace('entering'))
-        .catch((error) => live && callbacks.current.onError(error))
+        .catch((error) => live && callbacks.current.onHallError(error))
       return () => {
         live = false
       }
@@ -66,7 +71,7 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
     if (place !== 'entering' && place !== 'leaving') return undefined
     const quick = wantsCalm()
     if (place === 'entering') {
-      r.walk = createWalkIn(estate.layout.wedding, journey(r.progress))
+      r.walk = createWalkIn(estate.layout.halls[hallId], journey(r.progress))
       r.step.t = 0
     } else {
       r.from = r.last
@@ -84,7 +89,7 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
       },
     })
     return () => tween.kill()
-  }, [estate, place, journey, media])
+  }, [estate, place, hallId, journey, media])
 
   // Moving between the views inside the hall
   useEffect(() => {
@@ -101,7 +106,7 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
   useEffect(() => {
     if (!estate) return undefined
     const el = gl.domElement
-    const weddingFront = toWorld(estate.layout.wedding.front)
+    const fronts = Object.entries(estate.layout.halls).map(([id, hall]) => [id, toWorld(hall.front)])
     let down = null
     const point = (e) => {
       const box = el.getBoundingClientRect()
@@ -136,10 +141,13 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
       if (place === 'hall') {
         const name = frameAt(e)
         if (name) control.pick?.(name)
-      } else if (place === 'path' && control.canEnter) {
-        const at = weddingFront.clone().project(camera)
+      } else if (place === 'path') {
         const p = point(e)
-        if (at.z < 1 && Math.abs(at.x - p.x) < 0.2 && Math.abs(at.y - p.y) < 0.35) control.enter?.()
+        const hit = fronts.find(([id, front]) => {
+          const at = front.clone().project(camera)
+          return control.open.includes(id) && at.z < 1 && Math.abs(at.x - p.x) < 0.2 && Math.abs(at.y - p.y) < 0.35
+        })
+        if (hit) control.enter?.(hit[0])
       }
     }
     const cancel = () => {
@@ -208,9 +216,9 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
 
     const time = walked.time
     estate.setGate(MathUtils.clamp((time - 4) / 88, 0, 1))
-    estate.setWeddingDoors(control.doors ?? doors)
+    estate.setDoors(hallId, control.doors ?? doors)
     const inHall = control.inside ?? inside
-    const mirrorLevel = inHall > 0.5 ? estate.layout.wedding.floor : 0
+    const mirrorLevel = inHall > 0.5 ? estate.layout.halls[hallId].floor : 0
     estate.update({ time: now, eye: camera.position, inside: inHall, mirrorLevel })
     gl.getDrawingBufferSize(size)
     estate.shared.uPixel.value = size.y * camera.projectionMatrix.elements[5] * 0.5
@@ -229,10 +237,8 @@ export function EstateScene({ control, place, view, media, onProgress, onReady, 
   }, 1)
 
   useEffect(() => {
-    if (!estate) return
-    control.estate = estate
-    if (STILL) installStills({ control, estate, journey, media, speed: speed.current, advance, gl })
-  }, [estate, control, journey, media, advance, gl])
+    if (estate && STILL) installStills({ control, estate, journey, hallId, media, speed: speed.current, advance, gl })
+  }, [estate, control, journey, hallId, media, advance, gl])
 
   return null
 }

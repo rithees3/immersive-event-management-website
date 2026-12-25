@@ -181,7 +181,20 @@ Mahal opens and has its hall, ten photo frames, ten video frames and cinema scre
 
 The first version ran at 5 to 9 pictures a second on the owner's computer. This one draws 5 to 9
 times fewer triangles, and the drawing work measured on the build machine fell to about a
-quarter. Speed on the owner's devices still has to be confirmed before stage D.
+quarter. The owner confirmed on 25 December 2026 that it moves smoothly.
+
+### Stage D result
+
+All seven Mahals open. Buttons for the Mahals beside the visitor appear along the walk, and a click
+on a Mahal's front also enters it.
+
+| Item | Result |
+|---|---|
+| Event halls | Engagement, Reception, Wedding, Corporate, Birthday and Social each have their own colours and floor, ten photo frames, ten video frames and a cinema screen |
+| Our Services | Eight alcoves with name plates, the film screen and the enquiry desk. Names stay "Service 1" to "Service 8" until the owner sends the list |
+| Vase flowers | The small blossoms became roses with curled petals and leaves, in each hall's colours |
+| Loading | A hall loads when its door is chosen, and the hall visited before it is removed from memory |
+| Placeholders | Only the Wedding hall has a client video. All other frames are numbered and empty |
 
 Known differences from the Blender pictures: plants are made of leaf cards, reflections do not
 blur with distance, and light does not change when a door moves.

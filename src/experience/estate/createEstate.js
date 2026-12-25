@@ -31,7 +31,7 @@ import { loadColourResponse, loadModel, loadStone, loadTexture, ESTATE } from '.
 import * as shaders from './shaders.js'
 import { createSurfaceTable } from './surfaces.js'
 
-const MAHALS = ['engagement', 'reception', 'corporate', 'birthday', 'social', 'services']
+const MAHALS = ['engagement', 'reception', 'wedding', 'corporate', 'birthday', 'social', 'services']
 const POOLS = [-9.85, 9.85]
 /** Layer 1 is what polished floors and water reflect. */
 const REFLECTED = 1
@@ -42,7 +42,7 @@ const REFLECTED = 1
  */
 export async function createEstate({ onProgress }) {
   // The walk starts with the far versions. Nearer ones follow in the background.
-  const first = ['gate_lo', 'gate_far', 'ground', 'plants', 'wedding_far', ...MAHALS.map((m) => `${m}_far`)]
+  const first = ['gate_lo', 'gate_far', 'ground', 'plants', ...MAHALS.map((m) => `${m}_far`)]
   let done = 0
   const total = first.length + 11
   const track = (promise) =>
@@ -135,7 +135,8 @@ export async function createEstate({ onProgress }) {
     return list
   }
   /** One building in up to three versions. `doors` collects the hinges of every version. */
-  const building = (parent, name, from, doors = { L: [], R: [] }) => {
+  const building = (parent, name, from, inside = false) => {
+    const doors = { L: [], R: [] }
     const group = new Group()
     parent.add(group)
     const add = (version, root) => {
@@ -154,7 +155,7 @@ export async function createEstate({ onProgress }) {
       scene.updateMatrixWorld(true)
       return holder
     }
-    detail.add(name, add, from)
+    detail.add(name, add, from, inside)
     return { group, doors }
   }
 
@@ -195,8 +196,7 @@ export async function createEstate({ onProgress }) {
   // Everything the closed gate hides
   const inner = new Group()
   scene.add(inner)
-  const { doors: weddingDoors } = building(inner, 'wedding', { far: model.wedding_far })
-  for (const name of MAHALS) building(inner, name, { far: model[`${name}_far`] })
+  const doorsOf = Object.fromEntries(MAHALS.map((name) => [name, building(inner, name, { far: model[`${name}_far`] }).doors]))
 
   // Paving, lawn, plants
   for (const node of meshesIn(model.ground)) scene.add(solid(node, { ground: true }))
@@ -243,6 +243,9 @@ export async function createEstate({ onProgress }) {
   }
   belt(beltSide, 168, -46.6, 80, Math.PI / 2)
   belt(beltSide, 168, 46.6, 80, -Math.PI / 2, -1)
+  // Mirrored copies carry on beside and behind the gate, for visitors who look back
+  belt(beltSide, 168, -46.6, -88, Math.PI / 2, -1)
+  belt(beltSide, 168, 46.6, -88, -Math.PI / 2)
   belt(beltBack, 100, 0, 163, 0)
 
   // Sky
@@ -278,36 +281,51 @@ export async function createEstate({ onProgress }) {
   halo.frustumCulled = false
   scene.add(halo)
 
-  // ---- the Wedding hall arrives when a visitor asks for it
+  // ---- a hall arrives when a visitor asks for it. Only the last one is kept, to save memory.
   let hall = null
-  let hallPromise = null
   const pictures = []
-  const loadHall = (makePicture) => {
-    hallPromise ??= Promise.all([loadModel('wedding_hall_lo'), loadModel('wedding_hall_far'), loadTexture('around_hall.jpg')]).then(([lo, far, around]) => {
-      around.wrapS = RepeatWrapping
-      hall = new Group()
-      hall.userData.around = around
-      hall.visible = false
-      scene.add(hall)
-      building(hall, 'wedding_hall', { lo: lo.scene, far: far.scene })
-      for (const [name, f] of Object.entries(layout.frames)) {
-        const picture = new Mesh(
-          new PlaneGeometry(f.w, f.h),
-          material(shaders.pictureVertex, shaders.pictureFragment, { uMap: { value: makePicture(name) }, uBright: { value: 0.86 } }),
-        )
-        const x = new Vector3(...f.x)
-        const z = new Vector3(...f.z)
-        const facing = new Vector3().crossVectors(x, z)
-        place(picture, new Matrix4().makeBasis(x, z, facing).setPosition(new Vector3(...f.c).addScaledVector(facing, 0.012)))
-        picture.name = name
-        picture.layers.enable(REFLECTED)
-        pictures.push(picture)
-        hall.add(picture)
-      }
-      scene.updateMatrixWorld(true)
-      return hall
+  const dropHall = () => {
+    if (!hall) return
+    scene.remove(hall.group)
+    detail.remove(`${hall.id}_hall`)
+    hall.around.dispose()
+    hall.group.traverse((o) => {
+      o.geometry?.dispose()
+      o.material?.uniforms.uMap?.value?.dispose()
+      o.material?.dispose()
     })
-    return hallPromise
+    pictures.length = 0
+    hall = null
+  }
+  const loadHall = async (id, makePicture) => {
+    if (hall?.id === id) return
+    const [lo, far, around] = await Promise.all([
+      loadModel(`${id}_hall_lo`),
+      loadModel(`${id}_hall_far`),
+      loadTexture(`around_${id}.jpg`),
+    ])
+    dropHall()
+    around.wrapS = RepeatWrapping
+    const group = new Group()
+    group.visible = false
+    scene.add(group)
+    building(group, `${id}_hall`, { lo: lo.scene, far: far.scene }, true)
+    for (const [name, f] of Object.entries(layout.halls[id].frames)) {
+      const picture = new Mesh(
+        new PlaneGeometry(f.w, f.h),
+        material(shaders.pictureVertex, shaders.pictureFragment, { uMap: { value: makePicture(name) }, uBright: { value: 0.86 } }),
+      )
+      const x = new Vector3(...f.x)
+      const z = new Vector3(...f.z)
+      const facing = new Vector3().crossVectors(x, z)
+      place(picture, new Matrix4().makeBasis(x, z, facing).setPosition(new Vector3(...f.c).addScaledVector(facing, 0.012)))
+      picture.name = name
+      picture.layers.enable(REFLECTED)
+      pictures.push(picture)
+      group.add(picture)
+    }
+    scene.updateMatrixWorld(true)
+    hall = { id, group, around }
   }
 
   // ---- reflections: the scene is drawn once more, upside down, below the floor
@@ -378,24 +396,21 @@ export async function createEstate({ onProgress }) {
     shared,
     loadHall,
     detail,
-    get hallReady() {
-      return hall !== null
-    },
     /** 0 closed, 1 open. The estate behind stays undrawn until the doors move. */
     setGate(amount) {
       turn(gateDoors, 96 * ease((amount - 0.06) / 0.94), -96 * ease(amount / 0.95))
       inner.visible = amount > 0.004
     },
-    setWeddingDoors(amount) {
-      turn(weddingDoors, 95 * ease((amount - 0.08) / 0.92), -95 * ease(amount / 0.94))
-      if (hall) hall.visible = amount > 0.004
+    setDoors(id, amount) {
+      turn(doorsOf[id], 95 * ease((amount - 0.08) / 0.92), -95 * ease(amount / 0.94))
+      if (hall?.id === id) hall.group.visible = amount > 0.004
     },
     /** inside: 0 garden, 1 hall. Changes the surroundings, brightness and mirror height. */
     update({ time, eye, inside, mirrorLevel }) {
       shared.uTime.value = time
       shared.uEye.value.set(eye.x, -eye.z, eye.y)
       shared.uExposure.value = 2 ** (-0.32 * inside)
-      shared.uEnv.value = inside > 0.5 && hall ? hall.userData.around : eye.z > -1 ? forecourt : garden
+      shared.uEnv.value = inside > 0.5 && hall ? hall.around : eye.z > -1 ? forecourt : garden
       shared.uMirrorHeight.value = mirrorLevel
       sky.position.copy(eye)
       detail.update(shared.uEye.value, inside > 0.5)
@@ -406,7 +421,7 @@ export async function createEstate({ onProgress }) {
       shared.uMirrorOn.value = on ? 1 : 0
     },
     setVideo(texture) {
-      const screen = pictures.find((p) => p.name === 'Cinema')
+      const screen = pictures.find((p) => p.name === 'Cinema' || p.name === 'Screen')
       if (!screen) return
       screen.userData.still ??= screen.material.uniforms.uMap.value
       screen.material.uniforms.uMap.value = texture ?? screen.userData.still

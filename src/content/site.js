@@ -29,8 +29,20 @@ const list = [
   { id: 'social', title: 'Social Celebrations', photos: [], videos: [] },
 ]
 
-export const events = list.map((event) => ({
-  ...event,
-  photos: [...event.photos, ...(media[event.id]?.photos ?? [])].map(atBase),
-  videos: [...event.videos, ...(media[event.id]?.videos ?? [])].map(atBase),
-}))
+// Our Services: up to 8 services, one for each alcove, and one company film.
+//   service: { src, alt, title, caption }
+//   film:    { src, poster, title }
+const services = []
+const film = null
+
+const withMedia = (item) => ({
+  ...item,
+  photos: [...item.photos, ...(media[item.id]?.photos ?? [])].map(atBase),
+  videos: [...item.videos, ...(media[item.id]?.videos ?? [])].map(atBase),
+})
+
+/** Every Mahal that opens, in the order along the pathway. */
+export const mahals = [
+  ...list.map((item) => ({ ...item, frames: { photos: 10, videos: 10 } })),
+  { id: 'services', title: 'Our Services', photos: services, videos: film ? [film] : [], frames: { photos: 8, videos: 1 } },
+].map(withMedia)

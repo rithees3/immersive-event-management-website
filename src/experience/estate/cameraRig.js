@@ -57,15 +57,15 @@ export function createJourney(keys) {
   }
 }
 
-/** The walk from wherever the visitor stands, along the side path and into the Wedding hall. */
-export function createWalkIn(wedding, start) {
-  const path = wedding.path.map(toWorld)
+/** The walk from wherever the visitor stands, along the side path and into a hall. */
+export function createWalkIn(hall, start) {
+  const path = hall.path.map(toWorld)
   // Leave the central path level with the side path, or cut across if already further on.
-  const lead = start.position.z > path[0].z + 4 ? [new Vector3(start.position.x * 0.5 - 0.9, 1.85, path[0].z + 3.4)] : []
+  const lead = start.position.z > path[0].z + 4 ? [new Vector3(start.position.x * 0.5 + Math.sign(path[0].x) * 0.9, 1.85, path[0].z + 3.4)] : []
   const curve = new CatmullRomCurve3([start.position.clone(), ...lead, ...path], false, 'centripetal')
-  const front = toWorld(wedding.front)
-  const aim = toWorld(wedding.aim)
-  const door = toWorld(wedding.door)
+  const front = toWorld(hall.front)
+  const aim = toWorld(hall.aim)
+  const door = toWorld(hall.door)
   const length = curve.getLength()
   return {
     length,
@@ -80,7 +80,7 @@ export function createWalkIn(wedding, start) {
       return {
         position,
         turn,
-        lens: MathUtils.lerp(start.lens, 20, MathUtils.smoothstep(t, 0.3, 1)),
+        lens: MathUtils.lerp(start.lens, hall.views.centre[2], MathUtils.smoothstep(t, 0.3, 1)),
         shift: MathUtils.lerp(start.shift, 0, MathUtils.smoothstep(-left, -14, -4)),
         doors: passed ? 1 : MathUtils.smoothstep(-flatDistance, -11.5, -3.4),
         inside: MathUtils.smoothstep(-left, -5, -2),

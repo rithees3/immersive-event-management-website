@@ -1,9 +1,38 @@
 import { CanvasTexture, NoColorSpace } from 'three'
 
-/** Frame names in the hall look like Photo_03 or Video_10. */
+/** Frame names look like Photo_03 or Video_10, and in Our Services Display_03, Name_03 or Screen. */
 export const parseFrame = (name) => {
   const [kind, number] = name.split('_')
   return { kind: kind.toLowerCase(), index: Number(number ?? 1) - 1 }
+}
+
+const NOTES = {
+  photo: 'Your photo goes here',
+  video: 'Your video goes here',
+  cinema: 'It plays here',
+  display: 'Your service goes here',
+  screen: 'It plays here',
+}
+const title = (kind, index) =>
+  ({ cinema: 'Choose a video', screen: 'Your company film', display: `Service ${index + 1}` })[kind] ??
+  `${kind === 'video' ? 'Video' : 'Photo'} ${index + 1}`
+
+/** The dark plate under an alcove, with the name of its service in gold. */
+function drawPlate(text) {
+  const canvas = document.createElement('canvas')
+  canvas.width = 768
+  canvas.height = 128
+  const c = canvas.getContext('2d')
+  c.fillStyle = '#1b0f0c'
+  c.fillRect(0, 0, 768, 128)
+  c.strokeStyle = c.fillStyle = '#f3dcae'
+  c.lineWidth = 3
+  c.strokeRect(9, 9, 750, 110)
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.font = '58px Georgia, serif'
+  c.fillText(text, 384, 68, 700)
+  return canvas
 }
 
 /**
@@ -15,7 +44,7 @@ export function drawPlaceholder(kind, index, width = 780, height = 1040) {
   canvas.width = width
   canvas.height = height
   const c = canvas.getContext('2d')
-  const video = kind !== 'photo'
+  const video = kind !== 'photo' && kind !== 'display'
   const fill = c.createRadialGradient(width / 2, height * 0.42, 10, width / 2, height / 2, Math.max(width, height) * 0.75)
   const [inner, outer] = video ? ['#5a2a2b', '#24100f'] : ['#f0e4cf', '#c9b38f']
   fill.addColorStop(0, inner)
@@ -46,16 +75,17 @@ export function drawPlaceholder(kind, index, width = 780, height = 1040) {
     c.fillText(String(index + 1), width / 2, height * 0.5)
   }
   c.font = `${unit * 0.085}px Georgia, serif`
-  c.fillText(kind === 'cinema' ? 'Choose a video' : `${video ? 'Video' : 'Photo'} ${index + 1}`, width / 2, height * (video ? 0.72 : 0.66))
+  c.fillText(title(kind, index), width / 2, height * (video ? 0.72 : 0.66))
   c.font = `${unit * 0.05}px Georgia, serif`
-  c.fillText(kind === 'cinema' ? 'It plays here' : `Your ${video ? 'video' : 'photo'} goes here`, width / 2, height * (video ? 0.82 : 0.73))
+  c.fillText(NOTES[kind], width / 2, height * (video ? 0.82 : 0.73))
   return canvas
 }
 
-function placeholderTexture(name) {
-  const { kind, index } = parseFrame(name)
-  const wide = kind !== 'photo'
-  const texture = new CanvasTexture(wide ? drawPlaceholder(kind, index, 1024, 576) : drawPlaceholder(kind, index, 576, 768))
+const SIZES = { photo: [576, 768], display: [768, 960] }
+
+function firstPicture(kind, index, item) {
+  const canvas = kind === 'name' ? drawPlate(item?.title ?? title('display', index)) : drawPlaceholder(kind, index, ...(SIZES[kind] ?? [1024, 576]))
+  const texture = new CanvasTexture(canvas)
   // The picture shader writes screen colours directly, so no conversion is wanted here.
   texture.colorSpace = NoColorSpace
   texture.anisotropy = 4
@@ -90,17 +120,17 @@ function drawPlayMark(c, width, height) {
 
 /** Makes the picture for a frame: the owner's photo or video cover, or the placeholder. */
 export const createPictures = ({ photos, videos }) => (name) => {
-  const texture = placeholderTexture(name)
   const { kind, index } = parseFrame(name)
-  const item = kind === 'photo' ? photos[index] : kind === 'video' ? videos[index] : null
-  const source = kind === 'photo' ? item?.src : item?.poster
+  const item = ['photo', 'display', 'name'].includes(kind) ? photos[index] : kind === 'cinema' ? null : videos[index]
+  const texture = firstPicture(kind, index, item)
+  const source = kind === 'name' ? null : kind === 'photo' || kind === 'display' ? item?.src : item?.poster
   if (source) {
     const image = new Image()
     image.onload = () => {
       const canvas = texture.image
       const context = canvas.getContext('2d')
       drawCover(context, image, canvas.width, canvas.height)
-      if (kind === 'video') drawPlayMark(context, canvas.width, canvas.height)
+      if (kind === 'video' || kind === 'screen') drawPlayMark(context, canvas.width, canvas.height)
       texture.needsUpdate = true
     }
     image.src = source

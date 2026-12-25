@@ -10,7 +10,7 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
 | `src/experience/` | The page around the 3D canvas, and `estate/` with everything inside it |
 | `src/interface/` | Photo viewer and video player |
 | `public/estate/` | Models, stored light and pictures for the website |
-| `src/content/site.js` | Business content and the list of event Mahals. All placeholders |
+| `src/content/site.js` | Business content, the list of Mahals and the services. Missing content stays empty |
 | `src/lib/gsap.js` | The only place GSAP plugins are registered |
 | `scripts/build-preview.mjs` | Builds the private preview page |
 | `scripts/check-skills.mjs` | Checks that the recorded skills are present |
@@ -19,7 +19,7 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
 
 - **Journey:** one GSAP timeline, driven by ScrollTrigger, sets a single progress value.
   The camera reads it every frame and follows a path. React does not re-render on scroll.
-- **Entering a Mahal:** "See Our Works" pauses the scroll, opens the doors and plays a
+- **Entering a Mahal:** the button of a Mahal beside the visitor pauses the scroll, opens the doors and plays a
   separate camera move inside. Leaving returns to the same point on the path.
 - **Loading:** the walk starts with the far versions of the Mahals. Nearer versions load in the
   background, and an interior loads only when someone enters it.
@@ -38,8 +38,10 @@ One continuous 3D scene sits behind normal web content. Scrolling moves the came
   photograph, so a whole Mahal needs only a few draw calls.
 - `response.bin` is Blender's own colour response, so the pictures match the approved renders.
 - Polished floors and pools draw the scene a second time from below.
-- In development, `?still=1` stops the drawing loop and `window.__estate.show('videos')` draws
-  one view for checking.
+- `scene.json` holds each hall's path, door, views, frames and the part of the walk from which it
+  can be entered, under `halls`. `estate/createEstate.js` keeps one hall in memory at a time.
+- In development, `?still=1&hall=reception` stops the drawing loop and
+  `window.__estate.show('videos')` draws one view of that hall for checking.
 
 ## Speed
 

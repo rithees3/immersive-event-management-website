@@ -13,6 +13,13 @@ const stone = (layer, scale, tint, saturation, value, rough, dirt) => ({
 })
 const plain = (tint, rough, extra) => ({ tint, rough: [rough, rough], ...extra })
 const light = (tint, glow, strength) => plain(tint, 0.5, { glow, strength })
+const hallColours = (border, pattern, silk, carpet, velvet) => [
+  plain(border, 0.09),
+  plain(pattern, 0.1),
+  plain(silk, 0.62),
+  plain(carpet, 0.85),
+  plain(velvet, 0.8),
+]
 
 const SURFACES = [
   /* stone       */ stone(0, 2.6, [1, 0.93, 0.81], 0.5, 1.5, [0.35, 0.62], 0.72),
@@ -54,11 +61,22 @@ const SURFACES = [
   /* blush       */ plain([0.8, 0.42, 0.36], 0.7),
   /* ivory       */ plain([0.85, 0.78, 0.66], 0.7),
   /* bark        */ plain([0.14, 0.1, 0.07], 0.85),
+  /* sun         */ plain([0.88, 0.52, 0.03], 0.7),
+  /* coral       */ plain([0.8, 0.16, 0.06], 0.7),
+  // Each hall's own colours, always in this order: floor border, floor pattern, wall silk, carpet, velvet
+  /* engagement */ ...hallColours([0.15, 0.03, 0.042], [0.52, 0.21, 0.19], [0.27, 0.09, 0.105], [0.3, 0.045, 0.075], [0.36, 0.11, 0.12]),
+  /* reception  */ ...hallColours([0.095, 0.052, 0.022], [0.46, 0.31, 0.15], [0.12, 0.072, 0.034], [0.17, 0.085, 0.03], [0.36, 0.25, 0.13]),
+  /* corporate  */ ...hallColours([0.014, 0.015, 0.02], [0.12, 0.13, 0.16], [0.022, 0.027, 0.042], [0.018, 0.026, 0.055], [0.022, 0.03, 0.06]),
+  /* birthday   */ ...hallColours([0.006, 0.1, 0.115], [0.03, 0.33, 0.34], [0.008, 0.085, 0.098], [0.006, 0.1, 0.12], [0.008, 0.12, 0.135]),
+  /* social     */ ...hallColours([0.17, 0.04, 0.016], [0.62, 0.24, 0.075], [0.19, 0.04, 0.017], [0.32, 0.06, 0.02], [0.42, 0.11, 0.04]),
+  /* engagement petals */ plain([0.62, 0.12, 0.2], 0.7),
+  /* services silk     */ plain([0.05, 0.016, 0.012], 0.62),
+  /* leaves            */ plain([0.05, 0.13, 0.03], 0.6),
 ]
 
 /** One small texture holds the whole table, so a building needs a single draw call. */
 export function createSurfaceTable() {
-  const width = 64
+  const width = 128
   const data = new Float32Array(width * 4 * 4)
   SURFACES.forEach((s, i) => {
     const row = (y, values) => data.set(values, (y * width + i) * 4)

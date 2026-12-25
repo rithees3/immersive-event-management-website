@@ -112,7 +112,7 @@ button[aria-pressed='true'] {
 }
 
 .hint,
-.enter,
+.doors,
 .hall {
   position: fixed;
   bottom: max(1.5rem, env(safe-area-inset-bottom));
@@ -134,6 +134,18 @@ button[aria-pressed='true'] {
 
 .hint--quiet {
   font-size: 0.9375rem;
+}
+
+.hint--above {
+  bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4rem);
+}
+
+.doors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  max-width: calc(100vw - 1rem);
 }
 
 .enter {

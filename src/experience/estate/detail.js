@@ -53,13 +53,16 @@ export function createDetail({ loadModel, reflected }) {
     loading = true
     try {
       const file = await loadModel(`${building.name}_${version}`)
+      // A hall may have been closed while its finer version was on the way.
+      if (!buildings.includes(building)) return
       put(building, version, file.scene)
     } catch (error) {
       // The walk goes on with the version that is already there.
       failed = true
       console.warn(error)
+    } finally {
+      loading = false
     }
-    loading = false
   }
 
   const nextMissing = () => {
@@ -75,15 +78,18 @@ export function createDetail({ loadModel, reflected }) {
     get changes() {
       return changes
     },
-    add(name, add, from) {
-      const building = { name, add, versions: {}, box: null, shown: null, distance: 0 }
+    add(name, add, from, inside) {
+      const building = { name, add, inside, versions: {}, box: null, shown: null, distance: 0 }
       for (const [version, root] of Object.entries(from)) put(building, version, root)
       buildings.push(building)
+    },
+    remove(name) {
+      buildings.splice(buildings.findIndex((b) => b.name === name), 1)
     },
     update(eye, insideHall) {
       for (const building of buildings) {
         building.distance = building.box.distanceToPoint(eye)
-        const hidden = insideHall && building.name !== 'wedding_hall'
+        const hidden = insideHall && !building.inside
         const version = best(building, hidden ? 'far' : wantedAt(building, building.distance, 3))
         if (version === building.shown) continue
         building.shown = version

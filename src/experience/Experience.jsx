@@ -1,7 +1,7 @@
 import { Canvas } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { SRGBColorSpace, VideoTexture } from 'three'
-import { events, site } from '../content/site.js'
+import { mahals, site } from '../content/site.js'
 import { PhotoViewer } from '../interface/PhotoViewer.jsx'
 import { VideoPlayer } from '../interface/VideoPlayer.jsx'
 import { ScrollTrigger, useGSAP } from '../lib/gsap.js'
@@ -9,39 +9,62 @@ import { EstateScene } from './estate/EstateScene.jsx'
 import { parseFrame } from './estate/pictures.js'
 import { STILL } from './estate/stillPictures.js'
 
-const FRAMES = 10
 const TEST_CLIP = `${import.meta.env.BASE_URL}estate/test_clip.mp4`
-/** Part of the walk in which the Wedding Mahal can be entered. */
-const ENTER_FROM = 0.2
-const ENTER_TO = 0.56
+/** Development pictures can start in another hall: ?still=1&hall=reception */
+const FIRST = (STILL && new URLSearchParams(window.location.search).get('hall')) || 'wedding'
 
-const wedding = events.find((e) => e.id === 'wedding')
-const media = { photos: wedding.photos, videos: wedding.videos }
-const VIEWS = [
+const EVENT_VIEWS = [
   ['centre', 'Hall'],
   ['photosL', 'Photos 1 to 5'],
   ['photosR', 'Photos 6 to 10'],
   ['videos', 'Videos'],
   ['entrance', 'Entrance'],
 ]
+const SERVICE_VIEWS = [
+  ['centre', 'Hall'],
+  ['servicesL', 'Services 1 to 4'],
+  ['servicesR', 'Services 5 to 8'],
+  ['desk', 'Enquiry desk'],
+  ['entrance', 'Entrance'],
+]
+const fill = (items, length) => Array.from({ length }, (_, i) => items[i] ?? null)
 
 export default function Experience() {
   const page = useRef(null)
   // Shared with the 3D scene every frame, so it is deliberately not React state.
-  const [control] = useState(() => ({ progress: 0, canEnter: false }))
+  const [control] = useState(() => ({ progress: 0, open: [] }))
   const [loaded, setLoaded] = useState(0)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState(null)
   const [place, setPlace] = useState('path')
   const [view, setView] = useState('centre')
   const [stage, setStage] = useState('gate')
+  const [id, setId] = useState(FIRST)
+  /** The Mahals beside the visitor, whose doors can be opened from here. */
+  const [open, setOpen] = useState([])
+  const [closed, setClosed] = useState(false)
   const [photo, setPhoto] = useState(null)
   const [video, setVideo] = useState(null)
   const [player, setPlayer] = useState(false)
   const clip = useRef(null)
 
-  const photos = useMemo(() => Array.from({ length: FRAMES }, (_, i) => wedding.photos[i] ?? null), [])
-  const videos = useMemo(() => Array.from({ length: FRAMES }, (_, i) => wedding.videos[i] ?? null), [])
+  const mahal = mahals.find((m) => m.id === id)
+  const services = id === 'services'
+  const photos = useMemo(() => fill(mahal.photos, mahal.frames.photos), [mahal])
+  const videos = useMemo(() => fill(mahal.videos, mahal.frames.videos), [mahal])
+  const videoView = services ? 'centre' : 'videos'
+
+  const measure = useCallback(
+    (progress) => {
+      Object.assign(control, { progress })
+      const halls = control.estate?.layout.halls ?? {}
+      const near = mahals.filter(({ id }) => halls[id] && progress >= halls[id].enter[0] && progress < halls[id].enter[1] + (id === 'services'))
+      Object.assign(control, { open: near.map((m) => m.id) })
+      setOpen((before) => (before.length === near.length && before.every((m, i) => m === near[i]) ? before : near))
+      setStage(progress < 0.02 ? 'gate' : 'walk')
+    },
+    [control],
+  )
 
   useGSAP(
     () => {
@@ -49,11 +72,7 @@ export default function Experience() {
         trigger: page.current,
         start: 'top top',
         end: 'bottom bottom',
-        onUpdate: ({ progress }) => {
-          control.progress = progress
-          control.canEnter = progress > ENTER_FROM && progress < ENTER_TO
-          setStage(progress < 0.02 ? 'gate' : progress > 0.97 ? 'services' : control.canEnter ? 'wedding' : 'walk')
-        },
+        onUpdate: ({ progress }) => measure(progress),
       })
     },
     { scope: page },
@@ -66,7 +85,9 @@ export default function Experience() {
     return () => document.documentElement.classList.remove('is-held')
   }, [place])
 
-  const enter = useCallback(() => {
+  const enter = useCallback((next) => {
+    setId(next)
+    setClosed(false)
     setView('centre')
     setPlace('opening')
   }, [])
@@ -102,11 +123,11 @@ export default function Experience() {
   const pick = useCallback(
     (name) => {
       const { kind, index } = parseFrame(name)
-      if (kind === 'photo') setPhoto(index)
-      else if (kind === 'video') playVideo(index)
+      if (['photo', 'display', 'name'].includes(kind)) setPhoto(index)
+      else if (kind === 'video' || (kind === 'screen' && videos[0] && video === null)) playVideo(index)
       else if (video !== null) setPlayer(true)
     },
-    [playVideo, video],
+    [playVideo, video, videos],
   )
   useEffect(() => {
     Object.assign(control, { pick, enter })
@@ -118,12 +139,12 @@ export default function Experience() {
       if (e.key !== 'Escape') return
       if (video !== null) {
         stopVideo()
-        setView('videos')
+        setView(videoView)
       } else leave()
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [place, photo, player, video, leave, stopVideo])
+  }, [place, photo, player, video, videoView, leave, stopVideo])
 
   return (
     <main ref={page} className="walk">
@@ -138,10 +159,19 @@ export default function Experience() {
           <EstateScene
             control={control}
             place={place}
+            inside={id}
             view={view}
-            media={media}
+            media={mahal}
             onProgress={setLoaded}
-            onReady={() => setReady(true)}
+            onReady={() => {
+              setReady(true)
+              measure(control.progress)
+            }}
+            onHallError={(error) => {
+              console.error(error)
+              setClosed(true)
+              setPlace('path')
+            }}
             onPlace={setPlace}
             onError={(error) => {
               console.error(error)
@@ -167,22 +197,26 @@ export default function Experience() {
       {ready && !STILL && place === 'path' && (
         <>
           {stage === 'gate' && <p className="hint">Scroll to open the gate and walk in</p>}
-          {stage === 'walk' && <p className="hint hint--quiet">Keep scrolling. Drag to look around</p>}
-          {stage === 'wedding' && (
-            <button className="enter" type="button" onClick={enter}>
-              Enter {wedding.title}
-            </button>
+          {closed && <p className="hint hint--above">This hall could not open. Check your connection and try again.</p>}
+          {stage === 'walk' && open.length === 0 && <p className="hint hint--quiet">Keep scrolling. Drag to look around</p>}
+          {open.length > 0 && (
+            <nav className="doors" aria-label="Mahals beside you">
+              {open.map((m) => (
+                <button key={m.id} className="enter" type="button" onClick={() => enter(m.id)}>
+                  Enter {m.title}
+                </button>
+              ))}
+            </nav>
           )}
-          {stage === 'services' && <p className="hint">Our Services opens in the next stage</p>}
         </>
       )}
       {place === 'opening' && <p className="hint">Opening the hall</p>}
 
       {place === 'hall' && photo === null && !player && (
-        <nav className="hall" aria-label={wedding.title}>
+        <nav className="hall" aria-label={mahal.title}>
           {video === null ? (
             <>
-              {VIEWS.map(([id, label]) => (
+              {(services ? SERVICE_VIEWS : EVENT_VIEWS).map(([id, label]) => (
                 <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
                   {label}
                 </button>
@@ -202,10 +236,10 @@ export default function Experience() {
                 className="hall__leave"
                 onClick={() => {
                   stopVideo()
-                  setView('videos')
+                  setView(videoView)
                 }}
               >
-                Back to videos
+                {services ? 'Back to the hall' : 'Back to videos'}
               </button>
             </>
           )}
@@ -217,11 +251,11 @@ export default function Experience() {
         <div className="frames">
           {photos.map((item, i) => (
             <button key={`p${i}`} type="button" onClick={() => setPhoto(i)}>
-              Open photo {i + 1}
-              {item ? `: ${item.alt}` : ''}
+              Open {services ? 'service' : 'photo'} {i + 1}
+              {item ? `: ${item.title ?? item.alt}` : ''}
             </button>
           ))}
-          {videos.map((item, i) => (
+          {(services ? videos.filter(Boolean) : videos).map((item, i) => (
             <button key={`v${i}`} type="button" onClick={() => playVideo(i)}>
               Play video {i + 1}
               {item ? `: ${item.title}` : ''}
@@ -230,7 +264,7 @@ export default function Experience() {
         </div>
       )}
 
-      {photo !== null && <PhotoViewer photos={photos} index={photo} onMove={setPhoto} onClose={() => setPhoto(null)} />}
+      {photo !== null && <PhotoViewer kind={services ? 'display' : 'photo'} photos={photos} index={photo} onMove={setPhoto} onClose={() => setPhoto(null)} />}
       <VideoPlayer
         media={clip}
         open={player}
@@ -241,7 +275,7 @@ export default function Experience() {
           setPlayer(false)
           if (window.matchMedia('(max-width: 700px)').matches) {
             stopVideo()
-            setView('videos')
+            setView(videoView)
           }
         }}
       />
