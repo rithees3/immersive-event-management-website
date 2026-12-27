@@ -24,20 +24,19 @@ const lensFor = (aspect) => (aspect > 1 ? 60 : MathUtils.clamp(2 * MathUtils.rad
  * Draws the garden and moves the visitor through it. `control` is a plain object shared with the
  * page: the page calls its walker, and the scene reports the visitor's place back.
  */
-export function GardenScene({ control, held, onProgress, onReady, onError, onScreen, onTourEnd }) {
+export function GardenScene({ control, held, onReady, onError, onScreen, onTourEnd }) {
   const { gl, camera, setDpr, advance } = useThree()
   const [garden, setGarden] = useState(null)
   const gate = useRef({ open: 0, wanted: 0 })
   const callbacks = useRef({})
   useEffect(() => {
-    callbacks.current = { onProgress, onReady, onError, onScreen, onTourEnd, held }
+    callbacks.current = { onReady, onError, onScreen, onTourEnd, held }
   })
 
   useEffect(() => {
     let live = true
     let built = null
     createGarden({
-      onProgress: (p) => live && callbacks.current.onProgress(p),
       small: window.matchMedia('(pointer: coarse)').matches,
       logo: site.logo,
     })
@@ -260,8 +259,7 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
     garden.mirrorOn(true)
     gl.render(garden.world, camera)
 
-    // Tell the page where the visitor is, and where each place shows in the picture.
-    control.onMove?.(place.x, place.y, view.yaw)
+    // Tell the page where each named place shows in the picture.
     for (const { id, mark, at } of PLACES) {
       const label = control.labels?.[id]
       if (!label) continue

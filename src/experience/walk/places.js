@@ -1,5 +1,5 @@
 /** The places a visitor can go straight to. `at` is where they stop, `look` what they face.
- * Only the `named` places show their title, all others are for screen readers. */
+ * Only the `named` places show their title. The walking test visits all of them. */
 export const PLACES = [
   { id: 'stage', title: 'Wedding Stage', at: [0, 40.6], look: [0, 50.4, 2.5], mark: [0, 46.5, 6.7] },
   { id: 'lounge', title: 'Seating Lounge', at: [-16.4, 34.4], look: [-22, 34.4, 1.2], mark: [-21, 34.4, 4.5] },

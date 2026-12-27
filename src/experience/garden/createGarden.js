@@ -43,16 +43,9 @@ const GATE_OPEN = 84
  * Builds the garden venue and returns the few controls the page needs. Everything sits in one
  * group that turns Blender's axes (z up) into Three.js axes (y up).
  */
-export async function createGarden({ onProgress, small = false, logo = null }) {
+export async function createGarden({ small = false, logo = null } = {}) {
   // The visit starts with the far versions. Nearer ones follow in the background.
   const first = ['ground', 'gate_lo', ...AREAS.map((name) => `${name}_far`)]
-  let done = 0
-  const total = first.length + 12
-  const track = (promise) =>
-    promise.then((value) => {
-      onProgress(++done / total)
-      return value
-    })
 
   const [layout, { stone, relief }, response, ground, plantMap, plantRelief, lawnMap, skyMap, around, plantList, blooms, outlines, ...files] = await Promise.all(
     [
@@ -70,7 +63,7 @@ export async function createGarden({ onProgress, small = false, logo = null }) {
       // The garden also opens without the client's logo.
       logo ? fetch(logo).then((r) => r.json()).catch(() => null) : null,
       ...first.map(loadModel),
-    ].map((item) => track(Promise.resolve(item))),
+    ],
   )
   for (const map of [skyMap, around]) map.wrapS = RepeatWrapping
   const model = Object.fromEntries(first.map((name, i) => [name, files[i].scene]))

@@ -5,9 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <title>Angelin Wedding Planner garden</title>
-    <meta name="claude:search" content="A 3D wedding garden venue at sunset that visitors walk through in first person: gate, flower arch, lawn, wedding stage, draped lounges, buffet and an LED screen with a gallery. It has a map, places to walk to, a guided tour, and mouse, keyboard and touch controls. Also called a virtual venue walkthrough." />
+    <meta name="claude:search" content="A 3D wedding garden venue at sunset that visitors walk through in first person: gate, flower arch, lawn, wedding stage, draped lounges, buffet and an LED screen with a gallery. It has places to walk to, a guided tour, and mouse, keyboard and touch controls. Also called a virtual venue walkthrough." />
+    <style>
+      .front {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background: #cdb9c4;
+        transition: opacity 0.9s ease-in-out;
+      }
+      .front[data-gone] {
+        opacity: 0;
+      }
+      .front img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    </style>
   </head>
   <body>
+    <!-- The view from the starting point. The live garden takes its place as soon as it is ready. -->
+    <picture class="front" id="front">
+      <source media="(max-aspect-ratio: 4/5)" srcset="/garden/front-tall.webp" />
+      <img src="/garden/front-wide.webp" alt="" fetchpriority="high" />
+    </picture>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { SRGBColorSpace, VideoTexture } from 'three'
 import { gallery, services, site } from '../content/site.js'
 import { Gallery } from '../interface/Gallery.jsx'
-import { GardenMap } from '../interface/GardenMap.jsx'
 import { Icon } from '../interface/Icon.jsx'
 import { PhotoViewer } from '../interface/PhotoViewer.jsx'
 import { ServicesCard } from '../interface/ServicesCard.jsx'
@@ -24,15 +23,11 @@ const touch = window.matchMedia('(pointer: coarse)').matches
 export default function Experience() {
   // Shared with the 3D scene every frame, so it is deliberately not React state.
   const [control] = useState(() => ({ labels: {} }))
-  const [loaded, setLoaded] = useState(0)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState(null)
   const [begun, setBegun] = useState(STILL)
   const [mode, setMode] = useState('free')
-  /** The place being walked to or stood at. */
-  const [active, setActive] = useState(null)
   const [arrived, setArrived] = useState(null)
-  const [bigMap, setBigMap] = useState(false)
   const [mouseLook, setMouseLook] = useState(false)
   /** What the LED screen shows: { kind, index }, or null for the silk waves. */
   const [shown, setShown] = useState(null)
@@ -41,9 +36,23 @@ export default function Experience() {
   const clip = useRef(null)
   const page = useRef(null)
 
+  // The picture of the entrance fades once the live garden has drawn behind it.
+  useEffect(() => {
+    if (!ready && !failure) return undefined
+    const front = document.getElementById('front')
+    if (!front) return undefined
+    let frames = failure ? 0 : 3
+    let next = 0
+    const wait = () => {
+      if (frames-- > 0) next = requestAnimationFrame(wait)
+      else front.dataset.gone = ''
+    }
+    wait()
+    return () => cancelAnimationFrame(next)
+  }, [ready, failure])
+
   const startTour = useCallback(() => {
     setMode('tour')
-    setActive(null)
     setArrived(null)
     control.walker.startTour(() => setMode('free'))
   }, [control])
@@ -52,15 +61,10 @@ export default function Experience() {
     (id) => {
       const place = placeById(id)
       setMode('free')
-      setBigMap(false)
-      setActive(id)
       setArrived(null)
       control.walker.goTo({
         ...place,
-        onEnd: (there) => {
-          setActive((now) => (now === id && !there ? null : now))
-          if (there) setArrived(id)
-        },
+        onEnd: (there) => there && setArrived(id),
       })
     },
     [control],
@@ -87,10 +91,7 @@ export default function Experience() {
       if (mode === 'tour' && !walker.busy) setMode('free')
       if (arrived) {
         const [x, y] = placeById(arrived).at
-        if (Math.hypot(walker.place.x - x, walker.place.y - y) > 2.6) {
-          setArrived(null)
-          setActive(null)
-        }
+        if (Math.hypot(walker.place.x - x, walker.place.y - y) > 2.6) setArrived(null)
       }
     }, 250)
     return () => window.clearInterval(timer)
@@ -142,13 +143,12 @@ export default function Experience() {
 
   const walking = ready && begun && !STILL
   return (
-    <main ref={page} className="garden">
+    <main ref={page} className="garden" aria-busy={!ready && !failure}>
       <div className="garden__view">
         <Canvas flat frameloop={STILL ? 'never' : 'always'} dpr={1} gl={{ antialias: true, powerPreference: 'high-performance' }} aria-label="The wedding garden in 3D">
           <GardenScene
             control={control}
             held={!begun || viewer || player}
-            onProgress={setLoaded}
             onReady={() => setReady(true)}
             onScreen={() => (arrived === 'gallery' && shown ? (shown.kind === 'photo' ? setViewer(true) : setPlayer(true)) : go('gallery'))}
             onError={(error) => {
@@ -159,15 +159,9 @@ export default function Experience() {
         </Canvas>
       </div>
 
-      {!ready && (
-        <div className="veil" role="status">
-          {failure ? (
-            <p>The garden could not load. Check your connection, then reload the page.</p>
-          ) : (
-            <>
-              <progress value={loaded} max="1" aria-label="Loading the garden" />
-            </>
-          )}
+      {failure && (
+        <div className="veil" role="alert">
+          <p>The garden could not load. Check your connection, then reload the page.</p>
         </div>
       )}
 
@@ -182,7 +176,7 @@ export default function Experience() {
         </section>
       )}
 
-      {/* The two names that float over their places. Every other place is reached from the map. */}
+      {/* The two names that float over their places. A press walks there. */}
       <nav className="labels" aria-label="Places in the garden" hidden={!walking || undefined}>
         {PLACES.filter((place) => place.named).map(({ id, title }) => (
           <button
@@ -200,8 +194,6 @@ export default function Experience() {
 
       {walking && (
         <>
-          <GardenMap control={control} large={bigMap} onToggle={() => setBigMap((v) => !v)} onGo={go} active={active} />
-
           <div className="tools">
             <button
               type="button"

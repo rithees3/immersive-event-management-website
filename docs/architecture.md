@@ -1,16 +1,17 @@
 # Architecture
 
-A 3D garden fills the page and the visitor walks through it. Buttons, map and galleries are
+A 3D garden fills the page and the visitor walks through it. Buttons and galleries are
 normal HTML on top.
 
 | Path | Purpose |
 |---|---|
+| `index.html` | Shows a picture of the entrance until the live garden has drawn |
 | `src/App.jsx` | Loads the 3D code separately from the page |
 | `src/experience/Experience.jsx` | The page: welcome, tools, gallery, tour switch |
 | `src/experience/GardenScene.jsx` | Mouse, touch and keys, the camera and the drawing loop |
 | `src/experience/garden/` | Builds and draws the garden |
 | `src/experience/walk/` | Floor heights, collision, path finding, the visitor's movement and the places |
-| `src/interface/` | Map, gallery strip, photo viewer and video player |
+| `src/interface/` | Icons, gallery strip, photo viewer and video player |
 | `src/content/site.js` | Business content. Missing content stays empty |
 | `public/garden/` | Models, stored light and pictures |
 | `scripts/build-preview.mjs` | Builds the private preview page |
@@ -23,7 +24,7 @@ normal HTML on top.
   rise of more than 24 cm cannot be climbed, so the stage is reached by its steps.
 - On a phone, a tap walks to that spot, a finger held still walks ahead and steers by moving, and a
   drag looks around. A tap on the sky or a wall walks that way.
-- Clicks, places, the map and the tour all use the same path finder, so nothing moves the
+- Clicks, places and the tour all use the same path finder, so nothing moves the
   visitor through an object. Speed and turning build up and die away. There are no jumps.
 - `walk/places.js` lists the places, their labels and the tour route.
 - `npm run check:walk` walks between all places, along the tour and in 400 random
@@ -56,6 +57,9 @@ The Blender file and the scripts are in the project files, in `versions/version-
 this order from `/tmp/g`, with Blender's Python: `sky.py`, `layers.py`, `turf.py`, `atlas2.py`, `tint2.py`, `bl.py`, `soft.py`, `garden.py`, `prep.py`,
 `orient.py`, `bakeall.sh` (about 25 minutes), `env.py`, then `packall.sh 0.9 1.2`. `logo.py` traces the
 logo from the client's picture.
+
+`front.cjs` draws the two entrance pictures, `front-wide.webp` and `front-tall.webp`. Run it again when
+the entrance changes.
 
 ## Client logo, photos and videos
 

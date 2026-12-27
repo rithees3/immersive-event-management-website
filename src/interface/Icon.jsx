@@ -7,7 +7,6 @@ const SHAPES = {
   entrance: 'M4 21V11a8 8 0 0 1 16 0v10M12 3v18M4 21h16M9.5 13v2M14.5 13v2',
   mouse: 'M12 3a5.5 5.5 0 0 0-5.5 5.5v7a5.5 5.5 0 0 0 11 0v-7A5.5 5.5 0 0 0 12 3zM12 7v3.5',
   larger: 'M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7',
-  smaller: 'M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7',
   close: 'M6 6l12 12M18 6L6 18',
   back: 'M15 5l-7 7 7 7',
   next: 'M9 5l7 7-7 7',

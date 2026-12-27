@@ -85,26 +85,6 @@ button[aria-pressed='true'],
   background: var(--hedge);
 }
 
-.veil progress {
-  width: min(16rem, 60vw);
-  height: 4px;
-  appearance: none;
-  background: rgb(255 247 236 / 0.2);
-  border: 0;
-}
-
-.veil progress::-webkit-progress-bar {
-  background: rgb(255 247 236 / 0.2);
-}
-
-.veil progress::-webkit-progress-value {
-  background: var(--lantern);
-}
-
-.veil progress::-moz-progress-bar {
-  background: var(--lantern);
-}
-
 .garden {
   position: fixed;
   inset: 0;
@@ -215,123 +195,6 @@ button:has(> .icon) {
   margin-inline: auto;
 }
 
-.map {
-  position: absolute;
-  top: 1rem;
-  right: 1rem;
-  width: 9.5rem;
-  background: var(--hedge);
-  border-radius: 0.375rem;
-}
-
-.map__plan {
-  position: relative;
-}
-
-.map svg {
-  display: block;
-  width: 100%;
-}
-
-.map__garden {
-  fill: #3c5330;
-}
-
-.map__paving {
-  fill: #cdb8a8;
-}
-
-.map__lawn {
-  fill: #7d9c4c;
-}
-
-.map__stage {
-  fill: var(--cloth);
-  stroke: var(--peony);
-  stroke-width: 1.4;
-}
-
-.map__roof {
-  fill: #a5866f;
-}
-
-.map__screen {
-  fill: var(--hedge);
-}
-
-.map__gate {
-  stroke: var(--cloth);
-  stroke-width: 1.2;
-}
-
-.map__sight {
-  fill: var(--petal);
-  opacity: 0.4;
-}
-
-.map__you {
-  fill: var(--petal);
-  stroke: var(--cloth);
-  stroke-width: 0.6;
-}
-
-.map .map__place {
-  position: absolute;
-  width: 1.75rem;
-  min-height: 1.75rem;
-  padding: 0;
-  background: none;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-
-.map__place::before {
-  position: absolute;
-  inset: 0;
-  width: 0.6rem;
-  height: 0.6rem;
-  margin: auto;
-  content: '';
-  background: var(--petal);
-  border: 2px solid var(--cloth);
-  border-radius: 50%;
-}
-
-.map__place:hover::before,
-.map__place[aria-pressed='true']::before {
-  width: 0.9rem;
-  height: 0.9rem;
-  background: var(--peony);
-}
-
-.map__place span {
-  display: none;
-}
-
-.map .map__size {
-  position: absolute;
-  right: 0.25rem;
-  bottom: 0.25rem;
-  background: none;
-}
-
-.map[data-large] {
-  width: min(24rem, calc(100vw - 2rem), calc((100dvh - 9rem) * 0.72));
-}
-
-.map[data-large] .map__place span {
-  position: absolute;
-  top: 100%;
-  left: 50%;
-  display: block;
-  padding: 0 0.4rem;
-  color: var(--hedge);
-  white-space: nowrap;
-  background: var(--cloth);
-  border-radius: 0.2rem;
-  transform: translateX(-50%);
-}
-
 .gallery {
   position: absolute;
   right: 0;
@@ -403,12 +266,6 @@ button:has(> .icon) {
 }
 
 @media (max-width: 700px) {
-  .map {
-    top: 0.5rem;
-    right: 0.5rem;
-    width: 6.5rem;
-  }
-
   .labels button {
     padding-inline: 0.6rem;
     font-size: 0.95rem;
@@ -525,20 +382,10 @@ button:has(> .icon) {
 
 /* A phone held sideways: small controls leave room for the garden and the LED screen. */
 @media (max-height: 480px) {
-  .map {
-    top: 0.5rem;
-    right: 0.5rem;
-    width: 5.75rem;
-  }
-
   .labels button {
     min-height: 2.25rem;
     padding-inline: 0.5rem;
     font-size: 0.9rem;
-  }
-
-  .map[data-large] {
-    width: calc((100dvh - 4rem) * 0.72);
   }
 
   .tools button {
