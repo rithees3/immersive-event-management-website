@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { Icon } from './Icon.jsx'
 import { drawPlaceholder } from '../experience/garden/pictures.js'
 
-const drawn = {}
+let drawn = null
 /** The picture that marks an empty frame, drawn the first time it is opened. */
-const emptyFrame = (i) => (drawn[i] ??= drawPlaceholder('photo', i).toDataURL('image/jpeg', 0.88))
+const emptyFrame = () => (drawn ??= drawPlaceholder('photo').toDataURL('image/jpeg', 0.88))
 
 /** Full-screen photo viewer: buttons, arrow keys, swipe and Escape. */
 export function PhotoViewer({ photos, index, onMove, onClose }) {
@@ -42,25 +43,21 @@ export function PhotoViewer({ photos, index, onMove, onClose }) {
       }}
     >
       <figure key={index}>
-        <img src={item?.src ?? emptyFrame(index)} alt={item?.alt ?? `Empty place ${index + 1}, waiting for a photo`} draggable="false" />
-        <figcaption>{item ? [item.title, item.caption].filter(Boolean).join('. ') : 'Your photo goes here'}</figcaption>
+        <img src={item?.src ?? emptyFrame()} alt={item?.alt ?? `Empty place ${index + 1}, waiting for a photo`} draggable="false" />
       </figure>
       <div className="viewer__bar">
         {photos.length > 1 && (
           <>
-            <button type="button" onClick={() => go(-1)}>
-              Previous
+            <button type="button" aria-label="Previous" onClick={() => go(-1)}>
+              <Icon name="back" />
             </button>
-            <span>
-              {index + 1} / {photos.length}
-            </span>
-            <button type="button" onClick={() => go(1)}>
-              Next
+            <button type="button" aria-label="Next" onClick={() => go(1)}>
+              <Icon name="next" />
             </button>
           </>
         )}
-        <button type="button" onClick={onClose}>
-          Close
+        <button type="button" aria-label="Close" onClick={onClose}>
+          <Icon name="close" />
         </button>
       </div>
     </dialog>

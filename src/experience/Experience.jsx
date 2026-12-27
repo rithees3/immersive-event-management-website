@@ -4,6 +4,7 @@ import { SRGBColorSpace, VideoTexture } from 'three'
 import { gallery, services, site } from '../content/site.js'
 import { Gallery } from '../interface/Gallery.jsx'
 import { GardenMap } from '../interface/GardenMap.jsx'
+import { Icon } from '../interface/Icon.jsx'
 import { Joystick } from '../interface/Joystick.jsx'
 import { PhotoViewer } from '../interface/PhotoViewer.jsx'
 import { ServicesCard } from '../interface/ServicesCard.jsx'
@@ -33,7 +34,6 @@ export default function Experience() {
   const [active, setActive] = useState(null)
   const [arrived, setArrived] = useState(null)
   const [bigMap, setBigMap] = useState(false)
-  const [help, setHelp] = useState(false)
   const [mouseLook, setMouseLook] = useState(false)
   /** What the LED screen shows: { kind, index }, or null for the silk waves. */
   const [shown, setShown] = useState(null)
@@ -69,7 +69,6 @@ export default function Experience() {
 
   const begin = (tour) => {
     setBegun(true)
-    setHelp(!tour)
     control.openGate()
     // The doors need a moment before anyone can walk through.
     window.setTimeout(() => {
@@ -94,10 +93,9 @@ export default function Experience() {
           setActive(null)
         }
       }
-      if (help && walker.moving > 1 && !walker.busy) setHelp(false)
     }, 250)
     return () => window.clearInterval(timer)
-  }, [begun, ready, control, mode, arrived, help, player])
+  }, [begun, ready, control, mode, arrived, player])
 
   // ---- the LED screen
   const show = useCallback(
@@ -116,7 +114,7 @@ export default function Experience() {
         control.garden.show(texture)
       } else {
         el.pause()
-        control.garden.show(createScreenPicture(photos[index], index))
+        control.garden.show(createScreenPicture(photos[index]))
       }
       setShown({ kind, index })
     },
@@ -168,7 +166,6 @@ export default function Experience() {
             <p>The garden could not load. Check your connection, then reload the page.</p>
           ) : (
             <>
-              <p className="name">{site.name}</p>
               <progress value={loaded} max="1" aria-label="Loading the garden" />
             </>
           )}
@@ -176,23 +173,19 @@ export default function Experience() {
       )}
 
       {ready && !begun && (
-        <section className="welcome">
-          <h1 className="name">{site.name}</h1>
-          <p>Walk through our wedding garden at sunset.</p>
-          <div className="welcome__ways">
-            <button type="button" className="button--main" onClick={() => begin(false)}>
-              Enter the garden
-            </button>
-            <button type="button" onClick={() => begin(true)}>
-              Take the guided tour
-            </button>
-          </div>
+        <section className="welcome" aria-label={site.name}>
+          <button type="button" className="button--main" aria-label="Enter the garden" onClick={() => begin(false)}>
+            <Icon name="walk" />
+          </button>
+          <button type="button" aria-label="Take the guided tour" onClick={() => begin(true)}>
+            <Icon name="tour" />
+          </button>
         </section>
       )}
 
-      {/* Names that float over each place in the garden */}
+      {/* The two names that float over their places. Every other place is reached from the map. */}
       <nav className="labels" aria-label="Places in the garden" hidden={!walking || undefined}>
-        {PLACES.map(({ id, title }) => (
+        {PLACES.filter((place) => place.named).map(({ id, title }) => (
           <button
             key={id}
             type="button"
@@ -211,51 +204,40 @@ export default function Experience() {
           <GardenMap control={control} large={bigMap} onToggle={() => setBigMap((v) => !v)} onGo={go} active={active} />
 
           <div className="tools">
-            <div className="switch" role="group" aria-label="How to see the garden">
-              <button
-                type="button"
-                aria-pressed={mode === 'free'}
-                onClick={() => {
-                  control.walker.stop()
-                  setMode('free')
-                }}
-              >
-                Walk freely
-              </button>
-              <button type="button" aria-pressed={mode === 'tour'} onClick={startTour}>
-                Guided tour
-              </button>
-            </div>
             <button
               type="button"
+              aria-label="Guided tour"
+              aria-pressed={mode === 'tour'}
+              onClick={() => {
+                if (mode === 'free') return startTour()
+                control.walker.stop()
+                return setMode('free')
+              }}
+            >
+              <Icon name={mode === 'tour' ? 'stop' : 'tour'} />
+            </button>
+            <button
+              type="button"
+              aria-label="Reset view"
               onClick={() => {
                 control.walker.stop()
                 setMode('free')
                 control.walker.face(STAGE_CENTRE)
               }}
             >
-              Reset view
+              <Icon name="reset" />
             </button>
-            <button type="button" onClick={() => go('entrance')}>
-              Back to the entrance
+            <button type="button" aria-label="Back to the entrance" onClick={() => go('entrance')}>
+              <Icon name="entrance" />
             </button>
             {!touch && (
-              <button type="button" aria-pressed={mouseLook} onClick={lockMouse}>
-                Look with the mouse
+              <button type="button" aria-label="Look with the mouse" aria-pressed={mouseLook} onClick={lockMouse}>
+                <Icon name="mouse" />
               </button>
             )}
           </div>
 
           {touch && <Joystick control={control} />}
-
-          {help && mode === 'free' && !arrived && !bigMap && (
-            <p className="hint">
-              {touch
-                ? 'Drag to look around. Tap where you want to walk, or use the joystick.'
-                : 'Drag to look around. Click where you want to walk, scroll to move, or use W A S D and the arrow keys.'}
-            </p>
-          )}
-          {mouseLook && <p className="hint">Move the mouse to look. Press Escape to get the pointer back.</p>}
 
           {arrived === 'gallery' && (
             <Gallery
@@ -267,7 +249,7 @@ export default function Experience() {
               onClear={clearScreen}
             />
           )}
-          {arrived === 'services' && <ServicesCard services={services} contact={site.contact} onClose={() => setArrived(null)} />}
+          {arrived === 'services' && services.length > 0 && <ServicesCard services={services} contact={site.contact} onClose={() => setArrived(null)} />}
         </>
       )}
 

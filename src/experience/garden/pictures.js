@@ -1,9 +1,7 @@
 import { CanvasTexture, NoColorSpace } from 'three'
 
-const NOTES = { photo: 'Your photo goes here', video: 'Your video goes here' }
-
-/** Until the owner supplies media, an empty place says what will go there. It never shows an invented event picture. */
-export function drawPlaceholder(kind, index, width = 1200, height = 675) {
+/** Until the owner supplies media, an empty place shows a plain picture or play sign. It never shows an invented event picture. */
+export function drawPlaceholder(kind, width = 1200, height = 675) {
   const canvas = document.createElement('canvas')
   canvas.width = width
   canvas.height = height
@@ -17,8 +15,7 @@ export function drawPlaceholder(kind, index, width = 1200, height = 675) {
   c.lineWidth = 3
   const unit = Math.min(width, height)
   c.strokeRect(unit * 0.06, unit * 0.06, width - unit * 0.12, height - unit * 0.12)
-  c.textAlign = 'center'
-  const y = height * 0.36
+  const y = height / 2
   if (kind === 'video') {
     const r = unit * 0.12
     c.beginPath()
@@ -30,13 +27,16 @@ export function drawPlaceholder(kind, index, width = 1200, height = 675) {
     c.lineTo(width / 2 + r * 0.55, y)
     c.fill()
   } else {
-    c.font = `${unit * 0.26}px Georgia, serif`
-    c.fillText(String(index + 1), width / 2, y + unit * 0.09)
+    const w = unit * 0.2
+    c.strokeRect(width / 2 - w, y - w * 0.7, w * 2, w * 1.4)
+    c.beginPath()
+    c.moveTo(width / 2 - w, y + w * 0.45)
+    c.lineTo(width / 2 - w * 0.35, y - w * 0.1)
+    c.lineTo(width / 2 + w * 0.1, y + w * 0.3)
+    c.lineTo(width / 2 + w * 0.45, y)
+    c.lineTo(width / 2 + w, y + w * 0.45)
+    c.stroke()
   }
-  c.font = `${unit * 0.095}px Georgia, serif`
-  c.fillText(`${kind === 'video' ? 'Video' : 'Photo'} ${index + 1}`, width / 2, height * 0.68)
-  c.font = `${unit * 0.06}px Georgia, serif`
-  c.fillText(NOTES[kind], width / 2, height * 0.79)
   return canvas
 }
 
@@ -44,12 +44,12 @@ const WIDTH = 1280
 const HEIGHT = 711
 
 /** A photo for the LED screen, whole and centred, with a blurred copy filling the sides. */
-export function createScreenPicture(item, index) {
+export function createScreenPicture(item) {
   const canvas = document.createElement('canvas')
   canvas.width = WIDTH
   canvas.height = HEIGHT
   const c = canvas.getContext('2d')
-  c.drawImage(drawPlaceholder('photo', index, WIDTH, HEIGHT), 0, 0)
+  c.drawImage(drawPlaceholder('photo', WIDTH, HEIGHT), 0, 0)
   const texture = new CanvasTexture(canvas)
   // The screen shader writes screen colours directly, so no conversion is wanted here.
   texture.colorSpace = NoColorSpace

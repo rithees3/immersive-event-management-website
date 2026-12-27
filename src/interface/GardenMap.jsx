@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { PLACES } from '../experience/walk/places.js'
+import { Icon } from './Icon.jsx'
 
 // Drawn in metres. The map's y axis points down, so garden y is turned over.
 const flip = (y) => -y
@@ -36,7 +37,7 @@ export function GardenMap({ control, large, onToggle, onGo, active }) {
             <circle className="map__you" r={large ? 1.5 : 2.6} />
           </g>
         </svg>
-        {PLACES.map(({ id, title, mark }) => (
+        {PLACES.map(({ id, title, named, mark }) => (
           <button
             key={id}
             type="button"
@@ -46,12 +47,12 @@ export function GardenMap({ control, large, onToggle, onGo, active }) {
             onClick={() => onGo(id)}
             aria-label={`Walk to ${title}`}
           >
-            <span>{title}</span>
+            {named && <span>{title}</span>}
           </button>
         ))}
       </div>
-      <button type="button" className="map__size" onClick={onToggle} aria-expanded={large}>
-        {large ? 'Smaller map' : 'Larger map'}
+      <button type="button" className="map__size" onClick={onToggle} aria-expanded={large} aria-label="Larger map">
+        <Icon name={large ? 'smaller' : 'larger'} />
       </button>
     </aside>
   )

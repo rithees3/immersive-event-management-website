@@ -1,10 +1,11 @@
-/** The places a visitor can go straight to. `at` is where they stop, `look` what they face. */
+/** The places a visitor can go straight to. `at` is where they stop, `look` what they face.
+ * Only the `named` places show their title, all others are for screen readers. */
 export const PLACES = [
   { id: 'stage', title: 'Wedding Stage', at: [0, 40.6], look: [0, 50.4, 2.5], mark: [0, 46.5, 6.7] },
   { id: 'lounge', title: 'Seating Lounge', at: [-16.4, 34.4], look: [-22, 34.4, 1.2], mark: [-21, 34.4, 4.5] },
   { id: 'buffet', title: 'Buffet Dining', at: [18.1, 35.1], look: [23.4, 35.1, 1.3], mark: [20, 35.1, 5.2] },
-  { id: 'gallery', title: 'Gallery', at: [10.75, 47.4], look: [12.6, 53, 2.35], mark: [12.5, 52.8, 4.6] },
-  { id: 'services', title: 'Our Services', at: [-13.35, 49.6], look: [-14.6, 53.4, 1.6], mark: [-14.6, 53.2, 4.1] },
+  { id: 'gallery', title: 'Our Works', named: true, at: [10.75, 47.4], look: [12.6, 53, 2.35], mark: [12.5, 52.8, 4.6] },
+  { id: 'services', title: 'Our Services', named: true, at: [-13.35, 49.6], look: [-14.6, 53.4, 1.6], mark: [-14.6, 53.2, 4.1] },
   { id: 'entrance', title: 'Entrance', at: [0, 5.2], look: [0, 14, 2.2], mark: [0, 0, 5.3] },
 ]
 export const placeById = (id) => PLACES.find((p) => p.id === id)

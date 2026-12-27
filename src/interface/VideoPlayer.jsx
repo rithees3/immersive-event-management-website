@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Icon } from './Icon.jsx'
 
 /**
  * One video element serves both the LED screen in the garden and this full-screen player,
@@ -26,24 +27,20 @@ export function VideoPlayer({ media, open, index, videos, onMove, onClose }) {
     >
       <figure>
         <video ref={media} controls playsInline loop crossOrigin="anonymous" poster={item?.poster} />
-        <figcaption>{item?.title ?? 'Test clip. Your video goes here'}</figcaption>
       </figure>
       <div className="viewer__bar">
         {videos.length > 1 && (
           <>
-            <button type="button" onClick={() => onMove((index + videos.length - 1) % videos.length)}>
-              Previous
+            <button type="button" aria-label="Previous" onClick={() => onMove((index + videos.length - 1) % videos.length)}>
+              <Icon name="back" />
             </button>
-            <span>
-              {index + 1} / {videos.length}
-            </span>
-            <button type="button" onClick={() => onMove((index + 1) % videos.length)}>
-              Next
+            <button type="button" aria-label="Next" onClick={() => onMove((index + 1) % videos.length)}>
+              <Icon name="next" />
             </button>
           </>
         )}
-        <button type="button" onClick={onClose}>
-          Close
+        <button type="button" aria-label="Close" onClick={onClose}>
+          <Icon name="close" />
         </button>
       </div>
     </dialog>
