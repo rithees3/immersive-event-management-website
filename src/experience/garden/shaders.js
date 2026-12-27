@@ -9,7 +9,7 @@ const FINISH = /* glsl */ `
 
   vec3 haze(vec3 color, float distance) {
     float amount = 0.16 * clamp((distance - 20.0) / 120.0, 0.0, 1.0);
-    return mix(color, vec3(0.80, 0.48, 0.36), amount);
+    return mix(color, vec3(0.74, 0.50, 0.42), amount);
   }
 
   vec4 finish(vec3 color, float alpha) {
@@ -56,6 +56,7 @@ const GROUND_LIGHT = /* glsl */ `
 
 export const solidVertex = /* glsl */ `
   attribute float _mat;
+  attribute vec3 _dir;
   uniform sampler2D uTable;
   uniform mat4 uTextureMatrix;
   varying vec3 vLocal;
@@ -65,15 +66,17 @@ export const solidVertex = /* glsl */ `
   varying vec4 vLight;
   flat varying vec4 vTint;
   flat varying vec4 vStone;
-  flat varying vec2 vKind;
+  flat varying vec3 vKind;
   flat varying vec3 vGlow;
+  flat varying mat3 vTurn;
+  varying vec3 vToLight;
   varying vec4 vMirror;
 
   void main() {
     int id = int(_mat + 0.5);
     vTint = texelFetch(uTable, ivec2(id, 0), 0);
     vStone = texelFetch(uTable, ivec2(id, 1), 0);
-    vKind = texelFetch(uTable, ivec2(id, 2), 0).xy;
+    vKind = texelFetch(uTable, ivec2(id, 2), 0).xyz;
     vGlow = texelFetch(uTable, ivec2(id, 3), 0).rgb;
     #ifdef USE_INSTANCING
       mat4 place = modelMatrix * instanceMatrix;
@@ -88,6 +91,10 @@ export const solidVertex = /* glsl */ `
     vec3 n = normalize(mat3(place) * normal);
     vNormalW = vec3(n.x, -n.z, n.y);
     vLight = color;
+    // Turns the model's own directions into the garden's (Blender's axes)
+    mat3 t = mat3(normalize(place[0].xyz), normalize(place[1].xyz), normalize(place[2].xyz));
+    vTurn = mat3(1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 0.0) * t;
+    vToLight = vTurn * _dir * 4.0;
     vMirror = uTextureMatrix * world;
     gl_Position = projectionMatrix * viewMatrix * world;
   }
@@ -95,8 +102,8 @@ export const solidVertex = /* glsl */ `
 
 export const solidFragment = /* glsl */ `
   precision highp sampler2DArray;
-  #define STONE_PIXELS 1024.0
   uniform sampler2DArray uStone;
+  uniform sampler2DArray uRelief;
   uniform sampler2D uMirror;
   uniform vec3 uEye;
   uniform float uMirrorOn;
@@ -108,80 +115,94 @@ export const solidFragment = /* glsl */ `
   varying vec4 vLight;
   flat varying vec4 vTint;
   flat varying vec4 vStone;
-  flat varying vec2 vKind;
+  flat varying vec3 vKind;
   flat varying vec3 vGlow;
+  flat varying mat3 vTurn;
+  varying vec3 vToLight;
   varying vec4 vMirror;
   ${FINISH}
   ${SURROUNDINGS}
   ${GROUND_LIGHT}
 
-  /** Large paving slabs: a thin joint, and each slab a little lighter or darker. */
-  float slabs(vec2 at, inout float rough) {
-    vec2 size = vec2(1.6, 0.8);
-    float soft = max(length(fwidth(at)), 0.0015);
-    at.x += step(1.0, mod(at.y / size.y, 2.0)) * size.x * 0.5;
-    vec2 cell = floor(at / size);
-    vec2 edge = min(fract(at / size), 1.0 - fract(at / size)) * size;
-    float joint = 1.0 - smoothstep(0.004, 0.004 + soft, min(edge.x, edge.y));
-    joint *= clamp(0.008 / soft, 0.0, 1.0);
-    float own = fract(sin(dot(cell, vec2(41.3, 289.1))) * 4758.5453);
-    rough = mix(rough + (own - 0.5) * 0.05, 0.8, joint);
-    return mix(0.90 + own * 0.18, 0.42, joint);
-  }
+  /** Average roughness of each photographed layer, in the order of LAYERS */
+  const float LAYER_ROUGH[7] = float[7](0.51, 0.92, 0.53, 0.72, 0.58, 0.88, 0.49);
 
   // The photograph is laid on from the three sides, so no part needs unwrapping. Reading it is
   // the largest cost of the whole picture, so a side that hardly shows is left out, and only the
   // paving, which is seen at a low angle, uses the slower and sharper way of reading.
-  vec4 side(vec2 at, vec2 dx, vec2 dy, float layer) {
+  vec4 side(vec2 at, vec2 dx, vec2 dy, float layer, vec3 across, vec3 upward, float amount, inout vec3 slope) {
     #ifdef GROUND
+      if (amount > 0.0) {
+        vec2 lean = textureGrad(uRelief, vec3(at, layer), dx, dy).rg * 2.0 - 1.0;
+        slope += (across * lean.x - upward * lean.y) * amount;
+      }
       return textureGrad(uStone, vec3(at, layer), dx, dy);
     #else
-      float spread = sqrt(length(dx) * length(dy)) * STONE_PIXELS;
-      return textureLod(uStone, vec3(at, layer), log2(max(spread, 1e-6)));
+      float spread = sqrt(length(dx) * length(dy)) * float(textureSize(uStone, 0).x);
+      float level = log2(max(spread, 1e-6));
+      if (amount > 0.0) {
+        vec2 lean = textureLod(uRelief, vec3(at, layer), level).rg * 2.0 - 1.0;
+        slope += (across * lean.x - upward * lean.y) * amount;
+      }
+      return textureLod(uStone, vec3(at, layer), level);
     #endif
   }
 
-  vec4 photograph(float layer, vec3 at, vec3 facing, float away) {
+  vec4 photograph(float layer, float along, vec3 at, vec3 facing, float away, out vec3 slope) {
     vec3 dx = dFdx(at), dy = dFdy(at);
     vec3 w = abs(facing);
-    if (layer > 1.5) at = at.zxy, dx = dx.zxy, dy = dy.zxy, w = w.zxy;
+    mat3 axes = mat3(1.0);
+    if (along > 0.5) {
+      at = at.zxy, dx = dx.zxy, dy = dy.zxy, w = w.zxy;
+      axes = mat3(vec3(0.0, 0.0, 1.0), vec3(1.0, 0.0, 0.0), vec3(0.0, 1.0, 0.0));
+    }
     float main_ = max(w.x, max(w.y, w.z));
     float least = away > 14.0 ? 1.0 : 0.72;
     w *= step(main_ * least, w);
     w *= w * w;
     w *= w;
+    w /= w.x + w.y + w.z;
     vec4 sum = vec4(0.0);
-    if (w.x > 0.0) sum += w.x * side(at.yz, dx.yz, dy.yz, layer);
-    if (w.y > 0.0) sum += w.y * side(at.xz, dx.xz, dy.xz, layer);
-    if (w.z > 0.0) sum += w.z * side(at.xy, dx.xy, dy.xy, layer);
-    return sum / (w.x + w.y + w.z);
+    slope = vec3(0.0);
+    // Relief is only felt close by; further away the light on the shape itself is enough.
+    float felt = 1.0 - smoothstep(12.0, 20.0, away);
+    if (w.x > 0.0) sum += w.x * side(at.yz, dx.yz, dy.yz, layer, axes[1], axes[2], w.x * felt, slope);
+    if (w.y > 0.0) sum += w.y * side(at.xz, dx.xz, dy.xz, layer, axes[0], axes[2], w.y * felt, slope);
+    if (w.z > 0.0) sum += w.z * side(at.xy, dx.xy, dy.xy, layer, axes[0], axes[1], w.z * felt, slope);
+    return sum;
   }
 
   void main() {
     vec3 toEye = uEye - vWorld;
     float away = length(toEye);
     vec3 view = toEye / away;
-    vec3 n = normalize(vNormalW);
-    if (dot(n, view) < 0.0) n = reflect(n, view);
+    vec3 smooth_ = normalize(vNormalW);
+    float flip = dot(smooth_, view) < 0.0 ? -1.0 : 1.0;
+    vec3 n = smooth_;
 
     vec3 base = vTint.rgb;
     float rough = vStone.z;
     if (vStone.x > -0.5) {
-      vec4 photo = photograph(vStone.x, vLocal * vStone.y, normalize(vFace), away);
+      vec3 slope;
+      vec4 photo = photograph(vStone.x, vKind.z, vLocal * vStone.y, normalize(vFace), away, slope);
+      n = normalize(n + vTurn * slope);
       float value = max(photo.r, max(photo.g, photo.b));
       base *= value - (value - photo.rgb) * vTint.w;
-      rough = mix(vStone.z, vStone.w, clamp((photo.a - 0.2) / 0.7, 0.0, 1.0));
+      rough = mix(vStone.z, vStone.w, clamp((photo.a - LAYER_ROUGH[int(vStone.x + 0.5)]) * 2.2 + 0.45, 0.0, 1.0));
       // Broad weathering, so the repeat of the photograph does not show.
-      float wear = textureLod(uStone, vec3(vLocal.xy * 0.045 + vLocal.z * 0.031, 0.0), 2.0).a;
-      base *= mix(0.84, 1.08, clamp(wear * 1.6 - 0.3, 0.0, 1.0));
+      float wear = textureLod(uStone, vec3(vLocal.xy * 0.045 + vLocal.z * 0.031, 1.0), 3.0).g;
+      wear = clamp((wear - 0.42) * 6.0 + 0.5, 0.0, 1.0);
+      base *= mix(0.86, 1.07, wear);
+      rough = min(1.0, rough * mix(1.14, 0.9, wear));
     }
 
     #ifdef GROUND
       vec3 light = groundLight(vWorld.xy);
       float open = 1.0;
-      if (vStone.x > -0.5) base *= slabs(vWorld.xy, rough);
     #else
       vec3 light = vLight.rgb * vLight.rgb * 8.0;
+      // The models also store where the light comes from, so relief has a bright and a dark side.
+      light *= clamp(1.0 + dot(vToLight, (n - smooth_) * flip), 0.2, 2.6);
       float open = vLight.a;
       float clean = clamp((open - 0.25) / 0.6, 0.0, 1.0);
       float g = 1.0 - vKind.y;
@@ -189,15 +210,16 @@ export const solidFragment = /* glsl */ `
       if (vKind.y > 0.0) base *= mix(dirt, vec3(1.0), clean);
     #endif
 
+    n *= flip;
     float facing = clamp(dot(n, view), 0.0, 1.0);
     vec3 bounce = reflect(-view, n);
     vec3 f0 = mix(vec3(0.04), base, vKind.x);
     float brightness = dot(light, vec3(0.3, 0.6, 0.1));
     vec3 around = surroundings(bounce, rough) * clamp(brightness * 2.2 + 0.25, 0.0, 1.0) * mix(0.35, 1.0, open);
 
-    if (uMirrorOn > 0.5 && n.z > 0.97 && abs(vWorld.z - uMirrorHeight) < 0.03 && rough < 0.45) {
+    if (uMirrorOn > 0.5 && smooth_.z > 0.97 && abs(vWorld.z - uMirrorHeight) < 0.03 && rough < 0.45) {
       vec2 at = vMirror.xy / vMirror.w;
-      vec2 ripple = (textureLod(uStone, vec3(vWorld.xy * 0.21, 0.0), 1.0).ra - 0.5) * 0.012;
+      vec2 ripple = (textureLod(uStone, vec3(vWorld.xy * 0.21, 1.0), 2.0).rg - 0.45) * 0.02 + (n.xy - smooth_.xy) * 0.10;
       float blur = 1.0 + rough * 9.0;
       vec3 seen = vec3(0.0);
       // Polished stone smears a reflection towards the viewer.
@@ -242,6 +264,16 @@ const CARD_AXES = /* glsl */ `
   }
 `
 
+/** Petal colours, pale at the edge and deep at the base, for peony, cream, hydrangea and blush. */
+const PETALS = /* glsl */ `
+  vec3 paleOf(float kind) {
+    return kind < 9.5 ? vec3(0.88, 0.40, 0.49) : kind < 10.5 ? vec3(0.90, 0.80, 0.62) : kind < 11.5 ? vec3(0.84, 0.50, 0.66) : vec3(0.92, 0.62, 0.58);
+  }
+  vec3 deepOf(float kind) {
+    return kind < 9.5 ? vec3(0.50, 0.07, 0.15) : kind < 10.5 ? vec3(0.62, 0.42, 0.20) : kind < 11.5 ? vec3(0.40, 0.12, 0.27) : vec3(0.68, 0.27, 0.27);
+  }
+`
+
 /** Leaf clusters, hanging strands and far flowers: one bent card each, repeated many times. */
 export const cardVertex = /* glsl */ `
   attribute vec3 aAt;
@@ -254,10 +286,17 @@ export const cardVertex = /* glsl */ `
   uniform float uGrow;
   varying vec3 vWorld;
   varying vec2 vUv;
-  varying vec3 vLight;
+  varying vec3 vFront;
+  varying vec3 vUpper;
   varying vec3 vPale;
   varying vec3 vDeep;
+  varying vec3 vU;
+  varying vec3 vV;
+  varying vec3 vN;
+  varying vec3 vOut;
+  varying vec3 vHue;
   ${CARD_AXES}
+  ${PETALS}
 
   void main() {
     float kind = floor(aKind.x * 255.0 + 0.5);
@@ -269,7 +308,9 @@ export const cardVertex = /* glsl */ `
     vec2 inner = p * 0.985 * 0.5 + 0.5;
     vec3 world;
     vPale = vDeep = vec3(-1.0);
-    float upward = clamp(n.z * 0.5 + 0.5 + p.y * 0.2, 0.0, 1.0);
+    vec3 u, v;
+    vOut = n;
+    vHue = mix(vec3(0.88, 1.0, 0.86), vec3(1.16, 1.0, 0.82), fract(aKind.y * 7.3));
     if (kind > 5.5 && kind < 8.5) {
       // A strand hangs from its top and always turns its broad side to the visitor.
       vec2 to = normalize(uEye.xy - at.xy + vec2(0.001));
@@ -282,19 +323,26 @@ export const cardVertex = /* glsl */ `
       if (kind > 6.5 && kind < 7.5) cell = 6.0;
       if (kind > 7.5) { cell = 7.0; right = 0.0; }
       inner = vec2((p.x * 0.97 * 0.5 + 0.5 + right) * 0.5, p.y * 0.985 * 0.5 + 0.5);
-      upward = 0.35;
+      u = side * sign(dot(cross(side, vec3(0.0, 0.0, 1.0)), vec3(to, 0.0)));
+      v = vec3(0.0, 0.0, 1.0);
+      n = vec3(to, 0.0);
+      vHue *= 1.7; // thin hanging leaves let the evening light through
     } else {
-      vec3 u, v;
       if (kind > 8.5) {
-        cell = kind > 10.5 && kind < 11.5 ? 9.0 : 8.0;
+        bool half_ = aKind.y > 0.5;
+        cell = kind < 9.5 ? (half_ ? 13.0 : 8.0) : kind < 10.5 ? (half_ ? 8.0 : 12.0) : kind < 11.5 ? 9.0 : (half_ ? 13.0 : 12.0);
         n = normalize(uEye - at);
-        vPale = kind < 9.5 ? vec3(0.95, 0.40, 0.50) : kind < 10.5 ? vec3(0.98, 0.88, 0.68) : kind < 11.5 ? vec3(0.88, 0.47, 0.64) : vec3(0.98, 0.66, 0.60);
-        vDeep = kind < 9.5 ? vec3(0.50, 0.07, 0.15) : kind < 10.5 ? vec3(0.62, 0.44, 0.22) : kind < 11.5 ? vec3(0.40, 0.10, 0.24) : vec3(0.66, 0.30, 0.30);
+        vPale = paleOf(kind);
+        vDeep = deepOf(kind);
         size *= 1.12;
       } else {
         size *= uGrow;
         if (kind < 0.5 && aKind.y > 0.5) cell = 10.0;
-        if (kind > 0.5 && kind < 2.5 && aKind.y > 0.6) cell = 11.0;
+        if (kind > 0.5 && kind < 1.5 && aKind.y > 0.5) cell = 15.0;
+        if (kind > 1.5 && kind < 2.5) {
+          float pick = fract(aKind.y * 9.7);
+          cell = pick > 0.8 ? 14.0 : pick > 0.62 ? 11.0 : pick > 0.45 ? 2.0 : pick > 0.22 ? 10.0 : 0.0;
+        }
         // Far leaves lean towards the visitor, so a tree top is never seen edge-on.
         vec3 to = uEye - at;
         n = normalize(n + normalize(to) * mix(0.15, 1.1, smoothstep(4.0, 16.0, length(to))));
@@ -303,43 +351,76 @@ export const cardVertex = /* glsl */ `
       float bend = 1.0 - dot(p, p) * 0.5;
       world = at + (u * p.x + v * p.y) * size * 0.5 + n * bend * size * 0.13;
       world += vec3(sin(uTime * 0.8 + at.y * 0.9 + at.x), 0.0, sin(uTime * 1.1 + at.x)) * 0.006 * size;
-      if (kind > 8.5) upward = 0.5 + p.y * 0.4;
     }
-    vUv = (vec2(mod(cell, 4.0), 2.0 - floor(cell / 4.0)) + inner) / vec2(4.0, 3.0);
-    vLight = mix(aFront * aFront, aUpper * aUpper, upward) * 8.0 * aKind.w * 1.9922;
+    vUv = (vec2(mod(cell, 4.0), 3.0 - floor(cell / 4.0)) + inner) / 4.0;
+    vFront = aFront * aFront * 8.0 * aKind.w * 1.9922;
+    vUpper = aUpper * aUpper * 8.0 * aKind.w * 1.9922;
+    vU = u;
+    vV = v;
+    vN = n * (dot(n, uEye - at) < 0.0 ? -1.0 : 1.0);
     vWorld = world;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(world, 1.0);
   }
 `
 export const cardFragment = /* glsl */ `
   uniform sampler2D uMap;
+  uniform sampler2D uLeafRelief;
   uniform vec3 uEye;
   varying vec3 vWorld;
   varying vec2 vUv;
-  varying vec3 vLight;
+  varying vec3 vFront;
+  varying vec3 vUpper;
   varying vec3 vPale;
   varying vec3 vDeep;
+  varying vec3 vU;
+  varying vec3 vV;
+  varying vec3 vN;
+  varying vec3 vOut;
+  varying vec3 vHue;
   ${FINISH}
+  ${SURROUNDINGS}
   void main() {
-    vec4 leaf = texture(uMap, vUv, -1.0);
+    vec4 leaf = texture(uMap, vUv, -0.7);
     // Keep the same leaf cover when the picture gets small in the distance.
-    vec2 size = vUv * vec2(2048.0, 1536.0);
+    vec2 size = vUv * vec2(textureSize(uMap, 0));
     float level = max(0.0, 0.5 * log2(max(dot(dFdx(size), dFdx(size)), dot(dFdy(size), dFdy(size)))));
     float cover = leaf.a * (1.0 + level * 0.12);
     cover = clamp((cover - 0.5) / max(fwidth(cover), 0.0001) + 0.5, 0.0, 1.0);
     if (cover < 0.1) discard;
+
+    // Every leaf and petal faces its own way, so it takes its own light.
+    vec3 lean = texture(uLeafRelief, vUv).xyz;
+    vec3 n = normalize(vU * (lean.x * 2.0 - 1.0) + vV * (lean.y * 2.0 - 1.0) + vN * (lean.z + 0.05));
+    vec3 light = mix(vFront, vUpper, clamp(n.z * 0.6 + 0.4, 0.0, 1.0));
+    float open = dot(n, normalize(vOut + vec3(0.0, 0.0, 0.35)));
+    light *= mix(0.38, 1.22, clamp(open * 0.5 + 0.5, 0.0, 1.0));
+
     vec3 base = leaf.rgb;
-    if (vPale.r < 0.0 && leaf.b > 0.45) base *= vec3(0.92, 0.80, 0.66);
-    // Leaves are a deeper, cooler green than the photographs, as in the owner's pictures.
-    base *= mix(vec3(1.0), vec3(0.62, 0.84, 0.82), smoothstep(1.3, 2.0, leaf.g / max(leaf.b, 0.02)));
-    if (vPale.r > 0.0) base = mix(vDeep, vPale, smoothstep(0.12, 0.72, leaf.g));
-    gl_FragColor = finish(haze(base * vLight, distance(uEye, vWorld)), cover);
+    float shine = 0.0;
+    if (vPale.r > 0.0) {
+      float up = smoothstep(0.02, 0.62, leaf.g);
+      base = mix(vDeep, vPale, up) * mix(0.45, 1.0, up);
+    } else if (leaf.g > leaf.r * 0.98) {
+      base *= vHue;
+      shine = 1.0;
+      // Light also comes through thin leaves, and turns yellow on its way.
+      light += (vFront + vUpper) * vec3(0.10, 0.12, 0.01) * (1.0 - clamp(open, 0.0, 1.0));
+    }
+    vec3 toEye = uEye - vWorld;
+    float away = length(toEye);
+    vec3 color = base * light;
+    if (shine > 0.0 && away < 18.0) {
+      vec3 view = toEye / away;
+      float edge = pow(1.0 - clamp(dot(n, view), 0.0, 1.0), 5.0);
+      color += surroundings(reflect(-view, n), 0.42) * (0.035 + 0.25 * edge) * clamp(dot(light, vec3(0.6, 1.0, 0.3)), 0.0, 0.8);
+    }
+    gl_FragColor = finish(haze(color, away), cover);
   }
 `
 
 /** Flower heads near the visitor, with real petals. */
 export const bloomVertex = /* glsl */ `
-  attribute float aShade;
+  attribute vec2 aShade; // petal colour, closeness shade
   attribute vec3 aAt;
   attribute vec4 aKind;
   attribute vec3 aFacing;
@@ -348,6 +429,7 @@ export const bloomVertex = /* glsl */ `
   varying vec3 vWorld;
   varying vec3 vColor;
   ${CARD_AXES}
+  ${PETALS}
   void main() {
     float kind = floor(aKind.x * 255.0 + 0.5);
     float size = aKind.z * 2.8333;
@@ -355,11 +437,12 @@ export const bloomVertex = /* glsl */ `
     axes(n, aKind.y * 6.2831853, u, v);
     vWorld = aAt * 65.534 + (u * position.x + v * position.y + n * position.z) * size;
     vec3 facing = normalize(u * normal.x + v * normal.y + n * normal.z);
-    vec3 pale = kind < 9.5 ? vec3(0.95, 0.40, 0.50) : kind < 10.5 ? vec3(0.98, 0.88, 0.68) : kind < 11.5 ? vec3(0.88, 0.47, 0.64) : vec3(0.98, 0.66, 0.60);
-    vec3 deep = kind < 9.5 ? vec3(0.50, 0.07, 0.15) : kind < 10.5 ? vec3(0.62, 0.44, 0.22) : kind < 11.5 ? vec3(0.40, 0.10, 0.24) : vec3(0.66, 0.30, 0.30);
-    vec3 light = mix(aFront * aFront, aUpper * aUpper, clamp(facing.z * 0.5 + 0.5, 0.0, 1.0)) * 8.0;
-    light *= 0.82 + 0.28 * abs(dot(facing, n));
-    vColor = mix(deep, pale, smoothstep(0.1, 0.9, aShade)) * mix(0.42, 1.0, aShade) * light * aKind.w * 1.9922;
+    vec3 light = mix(aFront * aFront, aUpper * aUpper, clamp(facing.z * 0.6 + 0.4, 0.0, 1.0)) * 8.0;
+    light *= mix(0.42, 1.2, abs(dot(facing, n)) * 0.6 + 0.4);
+    float up = smoothstep(0.02, 0.85, aShade.x);
+    // Light that has passed a petal is warmer, so the folds glow instead of turning grey.
+    vec3 fold = pow(vec3(aShade.y), vec3(0.75, 1.15, 1.05));
+    vColor = mix(deepOf(kind), paleOf(kind), up) * mix(0.55, 1.0, up) * fold * light * aKind.w * 1.9922;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(vWorld, 1.0);
   }
 `
@@ -373,6 +456,18 @@ export const bloomFragment = /* glsl */ `
   }
 `
 
+/** Soft patches of lighter, drier and darker grass, the same for the turf and its blades. */
+const LAWN_TONE = /* glsl */ `
+  float lawnWave(vec2 p) {
+    return sin(p.x * 0.9 + 1.3 * sin(p.y * 0.55)) * sin(p.y * 1.15 + 1.1 * sin(p.x * 0.7 + 2.0));
+  }
+  vec3 lawnTone(sampler2D turf, vec2 p) {
+    float near = texture(turf, p * 0.09, 4.0).g * 8.0 - 0.5;
+    float patchy = 0.5 + 0.3 * lawnWave(p * 0.8) + 0.2 * lawnWave(p.yx * 2.3 + 4.0);
+    return mix(vec3(0.62, 0.78, 0.72), vec3(1.42, 1.2, 0.9), clamp(patchy * 0.75 + near * 0.25, 0.0, 1.0));
+  }
+`
+
 export const lawnFragment = /* glsl */ `
   uniform sampler2D uMap;
   uniform vec3 uEye;
@@ -380,12 +475,14 @@ export const lawnFragment = /* glsl */ `
   varying vec2 vUv;
   ${FINISH}
   ${GROUND_LIGHT}
+  ${LAWN_TONE}
   void main() {
     vec2 oval = (vWorld.xy - vec2(0.0, 31.0)) / vec2(13.68, 12.68);
     if (dot(oval, oval) > 1.0) discard;
-    vec3 grass = texture(uMap, vWorld.xy * 1.9).rgb * 0.62 + texture(uMap, vWorld.yx * 0.83).rgb * 0.38;
-    float broad = texture(uMap, vWorld.xy * 0.061, 5.0).g; // soft patches only, never single blades
-    vec3 color = grass * vec3(1.62, 1.35, 0.60) * (0.75 + broad * 3.0) * groundLight(vWorld.xy) * 1.35;
+    // Two sizes of the same turf, turned against each other, so the pattern never repeats visibly.
+    vec2 turned = vec2(vWorld.x * 0.8 - vWorld.y * 0.6, vWorld.x * 0.6 + vWorld.y * 0.8);
+    vec3 grass = texture(uMap, vWorld.xy * 0.625).rgb * 0.6 + texture(uMap, turned * 0.41).rgb * 0.4;
+    vec3 color = grass * lawnTone(uMap, vWorld.xy) * groundLight(vWorld.xy) * vec3(1.4, 1.36, 0.95);
     gl_FragColor = finish(haze(color, distance(uEye, vWorld)), 1.0);
   }
 `
@@ -425,9 +522,11 @@ export const grassFragment = /* glsl */ `
   uniform vec3 uEye;
   ${FINISH}
   ${GROUND_LIGHT}
+  ${LAWN_TONE}
+  uniform sampler2D uMap;
   void main() {
-    vec3 blade = mix(vec3(0.052, 0.10, 0.014), vec3(0.20, 0.29, 0.052), vUp) * (0.75 + 0.5 * vOwn);
-    gl_FragColor = finish(haze(blade * groundLight(vWorld.xy) * 1.25, distance(uEye, vWorld)), 1.0);
+    vec3 blade = mix(vec3(0.040, 0.058, 0.010), vec3(0.165, 0.205, 0.040), vUp) * (0.65 + 0.7 * vOwn);
+    gl_FragColor = finish(haze(blade * lawnTone(uMap, vWorld.xy) * groundLight(vWorld.xy) * vec3(1.3, 1.27, 0.88), distance(uEye, vWorld)), 1.0);
   }
 `
 
@@ -440,23 +539,15 @@ export const skyVertex = /* glsl */ `
   }
 `
 export const skyFragment = /* glsl */ `
-  uniform sampler2D uClouds;
+  uniform sampler2D uSky;
   varying vec3 vDir;
   ${FINISH}
   void main() {
+    // A photographed evening sky. The sun has just gone down behind the stage, on the left.
     vec3 d = normalize(vDir);
-    float h = max(d.z, 0.0);
-    // Screen colours, taken from the sunset in the owner's pictures
-    vec3 c = mix(vec3(1.0, 0.83, 0.64), vec3(0.99, 0.80, 0.72), clamp(h / 0.12, 0.0, 1.0));
-    c = mix(c, vec3(0.91, 0.75, 0.79), clamp((h - 0.12) / 0.2, 0.0, 1.0));
-    c = mix(c, vec3(0.77, 0.69, 0.82), clamp((h - 0.32) / 0.3, 0.0, 1.0));
-    c = mix(c, vec3(0.62, 0.62, 0.80), clamp((h - 0.62) / 0.38, 0.0, 1.0));
-    vec2 at = vec2(atan(d.x, d.y) / 6.2831853 + 0.5, asin(h) / 1.5707963);
-    float cloud = smoothstep(0.38, 0.86, textureLod(uClouds, at, 0.0).r) * smoothstep(0.0, 0.08, h);
-    c = mix(c * vec3(0.93, 0.90, 0.95), mix(c, vec3(1.0, 0.86, 0.80), 0.62), cloud);
-    // The sun has just gone down behind the gate, on the left.
-    c += vec3(0.10, 0.06, 0.0) * pow(max(0.0, dot(d, normalize(vec3(-0.64, -0.76, 0.05)))), 3.0);
-    if (uLinear > 0.5) c = c * c * 0.9;
+    vec2 at = vec2(atan(d.x, d.y) / 6.2831853 + 0.5, asin(clamp(d.z, 0.0, 1.0)) / 1.5707963);
+    vec3 c = textureLod(uSky, at, 0.0).rgb;
+    if (uLinear > 0.5) c = c * c;
     float noise = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
     gl_FragColor = vec4(c + (noise - 0.5) / 255.0, 1.0);
   }
@@ -508,5 +599,52 @@ export const screenFragment = /* glsl */ `
     vec4 shown = texture(uMap, vUv);
     c = mix(min(c, vec3(1.0)), shown.rgb, uShow);
     gl_FragColor = vec4(uLinear > 0.5 ? c * c : c, 1.0);
+  }
+`
+
+/** The logo in brushed gold. A band of light passes over it now and then. */
+export const logoVertex = /* glsl */ `
+  attribute vec3 aHome; // where the point rests, so the light passes over the whole logo as one
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vHome;
+  void main() {
+    vec4 world = modelMatrix * vec4(position, 1.0);
+    vWorld = vec3(world.x, -world.z, world.y);
+    vec3 n = normalize(mat3(modelMatrix) * normal);
+    vNormalW = vec3(n.x, -n.z, n.y);
+    vHome = aHome;
+    gl_Position = projectionMatrix * viewMatrix * world;
+  }
+`
+export const logoFragment = /* glsl */ `
+  uniform vec3 uEye;
+  uniform float uTime;
+  uniform float uShown;
+  varying vec3 vWorld;
+  varying vec3 vNormalW;
+  varying vec3 vHome;
+  ${FINISH}
+  ${SURROUNDINGS}
+  void main() {
+    vec3 view = normalize(uEye - vWorld);
+    vec3 n = normalize(vNormalW);
+    vec3 gold = vec3(0.83, 0.545, 0.135);
+    vec3 light = vec3(0.62) + vec3(0.62, 0.58, 0.5) * clamp(dot(n, normalize(vec3(-0.35, -0.75, 0.6))), 0.0, 1.0);
+    vec3 color = gold * light * 0.5;
+    color += surroundings(reflect(-view, n), 0.3) * gold * 1.05;
+    float band = vHome.x * 0.9 + vHome.y * 0.55 - (fract(uTime / 6.5) * 5.0 - 1.6);
+    color += vec3(1.0, 0.86, 0.55) * exp(-band * band * 60.0) * 0.55;
+    gl_FragColor = finish(color, uShown);
+  }
+`
+/** A soft shade behind the logo, so it stays easy to read on the gate. */
+export const logoShadeFragment = /* glsl */ `
+  uniform float uShown;
+  varying vec2 vUv;
+  void main() {
+    vec2 p = (vUv - 0.5) * 2.0;
+    float d = length(p * vec2(0.92, 1.0));
+    gl_FragColor = vec4(vec3(0.028, 0.016, 0.01), (1.0 - smoothstep(0.15, 1.0, d)) * 0.62 * uShown);
   }
 `

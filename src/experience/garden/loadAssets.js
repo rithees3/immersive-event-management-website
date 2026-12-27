@@ -8,6 +8,7 @@ import {
   LoadingManager,
   RepeatWrapping,
   RGBAFormat,
+  RGFormat,
   SRGBColorSpace,
   TextureLoader,
 } from 'three'
@@ -44,31 +45,22 @@ export async function loadTexture(name, { srgb = false, repeat = false, upright 
   return texture
 }
 
-async function pixels(name) {
+async function pixels(name, size) {
   const image = await textures.loadAsync(GARDEN + name).then((t) => t.image)
   const canvas = document.createElement('canvas')
-  canvas.width = image.width
-  canvas.height = image.height
+  canvas.width = canvas.height = size
   const context = canvas.getContext('2d', { willReadFrequently: true })
-  context.drawImage(image, 0, 0)
-  return context.getImageData(0, 0, image.width, image.height)
+  context.imageSmoothingQuality = 'high'
+  context.drawImage(image, 0, 0, size, size)
+  return context.getImageData(0, 0, size, size).data
 }
 
-/** Marble, sandstone, teak and linen in one array. Colour in RGB, roughness in alpha. */
-export async function loadStone() {
-  const [rough, ...colours] = await Promise.all(
-    ['rough.jpg', 'marble.jpg', 'sandstone.jpg', 'teak.jpg', 'linen.jpg'].map(pixels),
-  )
-  const { width, height } = rough
-  const data = new Uint8Array(width * height * 4 * colours.length)
-  colours.forEach((colour, layer) => {
-    const start = width * height * 4 * layer
-    data.set(colour.data, start)
-    for (let i = 0; i < width * height; i++) data[start + i * 4 + 3] = layer < 3 ? rough.data[i * 4 + layer] : colour.data[i * 4 + 1]
-  })
-  const texture = new DataArrayTexture(data, width, height, colours.length)
-  texture.format = RGBAFormat
-  texture.colorSpace = SRGBColorSpace
+/** The photographed layers, in the order of the layer numbers in surfaces.js. */
+const LAYERS = ['paving', 'limestone', 'oak', 'linen', 'jute', 'bark', 'wicker']
+
+function layered(data, size, format) {
+  const texture = new DataArrayTexture(data, size, size, LAYERS.length)
+  texture.format = format
   texture.wrapS = texture.wrapT = RepeatWrapping
   texture.minFilter = LinearMipmapLinearFilter
   texture.magFilter = LinearFilter
@@ -76,6 +68,30 @@ export async function loadStone() {
   texture.generateMipmaps = true
   texture.needsUpdate = true
   return texture
+}
+
+/** Colour with roughness in alpha, and the slope of the surface, for every layer. */
+export async function loadStone({ small }) {
+  const size = small ? 512 : 1024
+  const area = size * size
+  const colour = new Uint8Array(area * 4 * LAYERS.length)
+  const slope = new Uint8Array(area * 2 * LAYERS.length)
+  await Promise.all(
+    LAYERS.map(async (name, layer) => {
+      const [photo, relief] = await Promise.all([pixels(`${name}.webp`, size), pixels(`${name}_relief.webp`, size)])
+      const c = area * 4 * layer
+      const s = area * 2 * layer
+      colour.set(photo, c)
+      for (let i = 0; i < area; i++) {
+        colour[c + i * 4 + 3] = relief[i * 4 + 2]
+        slope[s + i * 2] = relief[i * 4]
+        slope[s + i * 2 + 1] = relief[i * 4 + 1]
+      }
+    }),
+  )
+  const stone = layered(colour, size, RGBAFormat)
+  stone.colorSpace = SRGBColorSpace
+  return { stone, relief: layered(slope, size, RGFormat) }
 }
 
 /** Blender's own colour response, sampled at 33 steps per channel. */

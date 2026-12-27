@@ -15,7 +15,15 @@ import * as shaders from './shaders.js'
 const BYTES = 20
 /** Flower heads start at this kind number. Lower numbers are leaves and hanging strands. */
 const FIRST_FLOWER = 9
-const HYDRANGEA = 11
+const [PEONY, CREAM, HYDRANGEA] = [9, 10, 11]
+/** Which flower head a piece has. The card shader makes the same choice, so nothing changes shape. */
+function headOf(kind, roll) {
+  const second = roll > 127
+  if (kind === HYDRANGEA) return 'hydrangea'
+  if (kind === PEONY) return second ? 'peonyLoose' : 'peony'
+  if (kind === CREAM) return second ? 'peony' : 'rose'
+  return second ? 'peonyLoose' : 'rose'
+}
 const TILE = 13
 
 /** Unpacks plants.bin: place, kind, roll, facing, size, two stored lights and tint for each piece. */
@@ -67,18 +75,18 @@ function boundsOf(source, from, to) {
   return new Sphere(low.clone().add(high).multiplyScalar(0.5), low.distanceTo(high) / 2 + 2)
 }
 
-/** A flower head from its stored points: x, y, z and how light the petal is there. */
+/** A flower head from its stored points: x, y, z, how pale the petal is there and how open the fold. */
 function bloomGeometry({ points, faces }) {
-  const count = points.length / 4
+  const count = points.length / 5
   const position = new Float32Array(count * 3)
-  const shade = new Float32Array(count)
+  const shade = new Float32Array(count * 2)
   for (let i = 0; i < count; i++) {
-    position.set([points[i * 4] / 1000, points[i * 4 + 1] / 1000, points[i * 4 + 2] / 1000], i * 3)
-    shade[i] = points[i * 4 + 3] / 1000
+    position.set([points[i * 5] / 1000, points[i * 5 + 1] / 1000, points[i * 5 + 2] / 1000], i * 3)
+    shade.set([points[i * 5 + 3] / 1000, points[i * 5 + 4] / 1000], i * 2)
   }
   const geometry = new BufferGeometry()
   geometry.setAttribute('position', new BufferAttribute(position, 3))
-  geometry.setAttribute('aShade', new BufferAttribute(shade, 1))
+  geometry.setAttribute('aShade', new BufferAttribute(shade, 2))
   geometry.setIndex(faces)
   geometry.computeVertexNormals()
   return geometry
@@ -125,7 +133,7 @@ export function createPlants({ buffer, blooms, map, material, reflected }) {
   const all = new Sphere(new Vector3(0, 25, 3), 60)
   const list = Array.from({ length: source.count - flowers }, (_, k) => {
     const i = flowers + k
-    return { i, x: source.at[i * 3] / 500, y: source.at[i * 3 + 1] / 500, z: source.at[i * 3 + 2] / 500, size: source.kind[i * 4 + 2] / 90, near: false, d: 0 }
+    return { i, x: source.at[i * 3] / 500, y: source.at[i * 3 + 1] / 500, z: source.at[i * 3 + 2] / 500, size: source.kind[i * 4 + 2] / 90, head: headOf(source.kind[i * 4], source.kind[i * 4 + 1]), d: 0 }
   })
   const room = (base, most) => {
     const geometry = pieces(base, source, flowers, flowers + most)
@@ -133,11 +141,10 @@ export function createPlants({ buffer, blooms, map, material, reflected }) {
     geometry.instanceCount = 0
     return geometry
   }
-  const MOST = 420
+  const MOST = 200
   const petals = material(shaders.bloomVertex, shaders.bloomFragment, {}, { side: DoubleSide })
   const far = add(room(card, list.length), leaves, all, 0)
-  const peony = add(room(bloomGeometry(blooms.peony), Math.min(MOST, list.length)), petals, all, 0)
-  const hydrangea = add(room(bloomGeometry(blooms.hydrangea), Math.min(MOST, list.length)), petals, all, 0)
+  const heads = Object.entries(blooms).map(([name, shape]) => [name, add(room(bloomGeometry(shape), Math.min(MOST, list.length)), petals, all, 0)])
   add(pieces(card, source, flowers, source.count), leaves, all, reflected)
 
   const write = (mesh, items) => {
@@ -166,19 +173,17 @@ export function createPlants({ buffer, blooms, map, material, reflected }) {
       sortedFor = limits.petals
       for (const f of list) f.d = Math.hypot(f.x - eye.x, f.y - eye.y, f.z - eye.z) / Math.max(f.size, 0.12)
       list.sort((a, b) => a.d - b.d)
-      const near = list.slice(0, Math.min(limits.petals, MOST)).filter((f) => f.d < 60)
-      const isRound = ({ i }) => source.kind[i * 4] === HYDRANGEA
-      write(peony, near.filter((f) => !isRound(f)))
-      write(hydrangea, near.filter(isRound))
+      const near = list.slice(0, Math.min(limits.petals, MOST)).filter((f) => f.d < 24)
+      for (const [name, mesh] of heads) write(mesh, near.filter((f) => f.head === name))
       write(far, list.slice(near.length))
     },
   }
 }
 
 /** Grass blades for the patch of lawn around the visitor. */
-export function createGrass({ material, blades = 26000 }) {
+export function createGrass({ material, map, blades = 80000 }) {
   const geometry = new InstancedBufferGeometry()
-  const w = 0.0042
+  const w = 0.0034
   geometry.setAttribute('position', new BufferAttribute(new Float32Array([-w, 0, 0, w, 0, 0, -w * 0.7, 0.55, 0, w * 0.7, 0.55, 0, 0, 1, 0]), 3))
   geometry.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4])
   const seeds = new Float32Array(blades * 3)
@@ -187,7 +192,7 @@ export function createGrass({ material, blades = 26000 }) {
   for (let i = 0; i < seeds.length; i++) seeds[i] = random()
   geometry.setAttribute('aSeed', new InstancedBufferAttribute(seeds, 3))
   geometry.instanceCount = blades
-  const mesh = new Mesh(geometry, material(shaders.grassVertex, shaders.grassFragment, { uPatch: { value: 7 } }, { side: DoubleSide }))
+  const mesh = new Mesh(geometry, material(shaders.grassVertex, shaders.grassFragment, { uPatch: { value: 8 }, uMap: { value: map } }, { side: DoubleSide }))
   mesh.frustumCulled = false
   return {
     mesh,

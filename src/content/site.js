@@ -1,9 +1,12 @@
 // All business content lives here, so it can be replaced without touching 3D code.
 // Everything is a placeholder until the real content arrives. `null` means "not
 // supplied yet": the interface must hide that item, never show an invented value.
+const client = Object.values(import.meta.glob('./media.js', { eager: true }))[0] ?? {}
+const { brand = {}, media = {} } = client
+
 export const site = {
   name: 'Angelin Wedding Planner',
-  logo: null,
+  logo: brand.logo ? import.meta.env.BASE_URL + brand.logo : null,
   contact: { whatsapp: null, phone: null, email: null },
 }
 
@@ -13,7 +16,7 @@ export const site = {
 // The repository is public, so client photos and videos are listed in `media.js`, which Git
 // ignores, and stored in `public/media/`. That file may group them in any way:
 //   export const media = { wedding: { photos: [], videos: [] }, ... }
-const media = Object.values(import.meta.glob('./media.js', { eager: true, import: 'media' }))[0] ?? {}
+//   export const brand = { logo: 'media/brand/logo.json' }   outlines of the logo, or left out
 const atBase = (item) => ({
   ...item,
   src: import.meta.env.BASE_URL + item.src,

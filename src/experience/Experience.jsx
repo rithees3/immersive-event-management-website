@@ -5,7 +5,6 @@ import { gallery, services, site } from '../content/site.js'
 import { Gallery } from '../interface/Gallery.jsx'
 import { GardenMap } from '../interface/GardenMap.jsx'
 import { Icon } from '../interface/Icon.jsx'
-import { Joystick } from '../interface/Joystick.jsx'
 import { PhotoViewer } from '../interface/PhotoViewer.jsx'
 import { ServicesCard } from '../interface/ServicesCard.jsx'
 import { VideoPlayer } from '../interface/VideoPlayer.jsx'
@@ -236,8 +235,6 @@ export default function Experience() {
               </button>
             )}
           </div>
-
-          {touch && <Joystick control={control} />}
 
           {arrived === 'gallery' && (
             <Gallery

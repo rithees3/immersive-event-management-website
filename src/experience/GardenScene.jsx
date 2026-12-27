@@ -2,6 +2,7 @@
 import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useRef, useState } from 'react'
 import { MathUtils, Raycaster, Vector2, Vector3 } from 'three'
+import { site } from '../content/site.js'
 import { createGarden } from './garden/createGarden.js'
 import { createPace, pace } from './garden/pace.js'
 import { installStills, STILL } from './garden/stillPictures.js'
@@ -10,6 +11,8 @@ import { PLACES, START } from './walk/places.js'
 import { createWalker } from './walk/walker.js'
 
 const WALK_KEYS = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyQ', 'KeyE', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'])
+/** Milliseconds a finger rests before the visitor walks ahead. */
+const HOLD = 350
 const raycaster = new Raycaster()
 const size = new Vector2()
 const point = new Vector3()
@@ -33,7 +36,11 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
   useEffect(() => {
     let live = true
     let built = null
-    createGarden({ onProgress: (p) => live && callbacks.current.onProgress(p) })
+    createGarden({
+      onProgress: (p) => live && callbacks.current.onProgress(p),
+      small: window.matchMedia('(pointer: coarse)').matches,
+      logo: site.logo,
+    })
       .then((result) => {
         built = result
         if (!live) return built.dispose()
@@ -81,15 +88,33 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
       const hit = grounds.floorHit(eye, { x: direction.x, y: -direction.z, z: direction.y })
       const screenHit = raycaster.intersectObject(garden.screen, false)[0]
       if (screenHit && (!hit || screenHit.distance < hit.distance)) return callbacks.current.onScreen()
-      if (hit && hit.distance < 45) walker.goTo({ at: [hit.x, hit.y], free: true })
+      if (hit && hit.distance < 45) return walker.goTo({ at: [hit.x, hit.y], free: true })
+      // A press on the sky, a tree or a wall walks that way.
+      const flat = Math.hypot(direction.x, direction.z)
+      if (flat > 0.2) walker.goTo({ at: [eye.x + (direction.x / flat) * 9, eye.y - (direction.z / flat) * 9], free: true })
     }
     // A drag may also begin on one of the floating names. Only a press without a drag chooses it.
     const onLabel = (e) => Boolean(e.target.closest?.('.labels'))
     let dragged = false
+    // A finger held still walks ahead until it lifts, and steers by moving.
+    let hold = 0
+    const endHold = () => {
+      clearTimeout(hold)
+      walker.input.ahead = false
+    }
     const down = (e) => {
       if (e.button > 0 || (e.target !== el && !onLabel(e))) return
       dragged = false
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, time: e.timeStamp, label: onLabel(e) })
+      endHold()
+      if (e.pointerType === 'touch' && pointers.size === 1 && !onLabel(e)) {
+        hold = setTimeout(() => {
+          if (!free()) return
+          walker.stop()
+          walker.input.ahead = true
+          pointers.get(e.pointerId).moved = true
+        }, HOLD)
+      }
       if (pointers.size === 2) {
         const [a, b] = [...pointers.values()]
         pinch = Math.hypot(a.x - b.x, a.y - b.y)
@@ -106,6 +131,7 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
       const dy = e.clientY - p.y
       Object.assign(p, { x: e.clientX, y: e.clientY })
       if (!p.moved && Math.hypot(e.clientX - p.x0, e.clientY - p.y0) < 7) return
+      if (!walker.input.ahead) clearTimeout(hold)
       p.moved = true
       dragged = true
       if (!free()) return
@@ -123,7 +149,8 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
     const up = (e) => {
       const p = pointers.get(e.pointerId)
       pointers.delete(e.pointerId)
-      if (p && !p.moved && !p.label && e.type === 'pointerup' && e.timeStamp - p.time < 500) press(e)
+      endHold()
+      if (p && !p.moved && !p.label && e.type === 'pointerup' && (e.pointerType === 'touch' || e.timeStamp - p.time < 500)) press(e)
     }
     const click = (e) => {
       if (dragged && onLabel(e)) e.stopPropagation()
@@ -145,8 +172,12 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
     const keyUp = (e) => walker.input.keys.delete(e.code)
     const letGo = () => {
       walker.input.keys.clear()
+      endHold()
       pointers.clear()
     }
+    // Holding a finger down must not open the browser's own menu.
+    const menu = (e) => e.preventDefault()
+    el.addEventListener('contextmenu', menu)
     window.addEventListener('pointerdown', down)
     window.addEventListener('click', click, true)
     window.addEventListener('wheel', wheel, { passive: false })
@@ -158,6 +189,7 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
     window.addEventListener('blur', letGo)
     return () => {
       letGo()
+      el.removeEventListener('contextmenu', menu)
       window.removeEventListener('pointerdown', down)
       window.removeEventListener('click', click, true)
       window.removeEventListener('wheel', wheel)
@@ -199,6 +231,8 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
       if (g.open > 0.72) control.grounds.openGate()
     }
     garden.setGate(g.open)
+    if (control.still) garden.emblem?.settleAt(g.open)
+    else garden.emblem?.update(delta, g.wanted)
 
     const { place, view } = walker
     camera.position.set(place.x, view.height, -place.y)
@@ -236,7 +270,7 @@ export function GardenScene({ control, held, onProgress, onReady, onError, onScr
       const shown = point.z < 1 && Math.abs(point.x) < 1.05 && Math.abs(point.y) < 1 && away > 6 && away < 62
       label.style.opacity = shown ? MathUtils.clamp((62 - away) / 4, 0, 1) * MathUtils.clamp((away - 6) / 2, 0, 1) : 0
       label.style.visibility = shown ? 'visible' : 'hidden'
-      if (shown) label.style.transform = `translate(-50%, -100%) translate(${((point.x * 0.5 + 0.5) * state.size.width).toFixed(1)}px, ${((0.5 - point.y * 0.5) * state.size.height).toFixed(1)}px)`
+      if (shown) label.style.transform = `translate(-50%, -100%) translate(${MathUtils.clamp((point.x * 0.5 + 0.5) * state.size.width, 56, state.size.width - 56).toFixed(1)}px, ${((0.5 - point.y * 0.5) * state.size.height).toFixed(1)}px)`
     }
   }, 1)
 

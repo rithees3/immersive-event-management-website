@@ -27,6 +27,7 @@ import {
 } from 'three'
 import { createDetail } from './detail.js'
 import { GARDEN, loadBytes, loadColourResponse, loadModel, loadStone, loadTexture } from './loadAssets.js'
+import { createLogo } from './logo.js'
 import { createGrass, createPlants } from './plants.js'
 import * as shaders from './shaders.js'
 import { createSurfaceTable } from './surfaces.js'
@@ -42,33 +43,36 @@ const GATE_OPEN = 84
  * Builds the garden venue and returns the few controls the page needs. Everything sits in one
  * group that turns Blender's axes (z up) into Three.js axes (y up).
  */
-export async function createGarden({ onProgress }) {
+export async function createGarden({ onProgress, small = false, logo = null }) {
   // The visit starts with the far versions. Nearer ones follow in the background.
   const first = ['ground', 'gate_lo', ...AREAS.map((name) => `${name}_far`)]
   let done = 0
-  const total = first.length + 10
+  const total = first.length + 12
   const track = (promise) =>
     promise.then((value) => {
       onProgress(++done / total)
       return value
     })
 
-  const [layout, stone, response, ground, plantMap, lawnMap, clouds, around, plantList, blooms, ...files] = await Promise.all(
+  const [layout, { stone, relief }, response, ground, plantMap, plantRelief, lawnMap, skyMap, around, plantList, blooms, outlines, ...files] = await Promise.all(
     [
       fetch(`${GARDEN}layout.json`).then((r) => r.json()),
-      loadStone(),
+      loadStone({ small }),
       loadColourResponse(),
       loadTexture('ground_light.jpg'),
-      loadTexture('plants.webp', { srgb: true }),
+      loadTexture(small ? 'plants_small.webp' : 'plants.webp', { srgb: true }),
+      loadTexture('plants_relief.webp'),
       loadTexture('lawn.jpg', { srgb: true, repeat: true }),
-      loadTexture('clouds.jpg'),
+      loadTexture('sky.jpg'),
       loadTexture('around.jpg'),
       loadBytes('plants.bin'),
       fetch(`${GARDEN}blooms.json`).then((r) => r.json()),
+      // The garden also opens without the client's logo.
+      logo ? fetch(logo).then((r) => r.json()).catch(() => null) : null,
       ...first.map(loadModel),
-    ].map(track),
+    ].map((item) => track(Promise.resolve(item))),
   )
-  for (const map of [clouds, around]) map.wrapS = RepeatWrapping
+  for (const map of [skyMap, around]) map.wrapS = RepeatWrapping
   const model = Object.fromEntries(first.map((name, i) => [name, files[i].scene]))
 
   const mirror = new WebGLRenderTarget(16, 16, {
@@ -87,6 +91,8 @@ export async function createGarden({ onProgress }) {
     uPixel: { value: 1000 },
     uTable: { value: createSurfaceTable() },
     uStone: { value: stone },
+    uRelief: { value: relief },
+    uLeafRelief: { value: plantRelief },
     uGround: { value: ground },
     uEnv: { value: around },
     uMirror: { value: mirror.texture },
@@ -161,7 +167,7 @@ export async function createGarden({ onProgress }) {
   lawn.position.set(0, 31, 0.012)
   lawn.renderOrder = 0.15
   scene.add(lawn)
-  const grass = createGrass({ material })
+  const grass = createGrass({ material, map: lawnMap })
   scene.add(grass.mesh)
   const plants = createPlants({ buffer: plantList, blooms, map: plantMap, material, reflected: REFLECTED })
   scene.add(...plants.meshes)
@@ -180,7 +186,7 @@ export async function createGarden({ onProgress }) {
 
   const sky = new Mesh(
     new SphereGeometry(10, 48, 24),
-    material(shaders.skyVertex, shaders.skyFragment, { uClouds: { value: clouds } }, { side: BackSide, depthWrite: false }),
+    material(shaders.skyVertex, shaders.skyFragment, { uSky: { value: skyMap } }, { side: BackSide, depthWrite: false }),
   )
   sky.frustumCulled = false
   // Last of the solid things, so only the open sky is painted
@@ -198,6 +204,9 @@ export async function createGarden({ onProgress }) {
   halo.renderOrder = 4
   halo.frustumCulled = false
   scene.add(halo)
+
+  const emblem = outlines && createLogo(outlines, material)
+  if (emblem) scene.add(emblem.group)
 
   // ---- reflections: the scene is drawn once more, upside down, below the floor
   const mirrorCamera = new PerspectiveCamera()
@@ -263,6 +272,7 @@ export async function createGarden({ onProgress }) {
     screen,
     shared,
     detail,
+    emblem,
     /** 0 closed, 1 open */
     setGate(amount) {
       const left = GATE_OPEN * (1 - MathUtils.smootherstep(amount, 0, 1))

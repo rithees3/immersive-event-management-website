@@ -6,11 +6,11 @@ import { MathUtils } from 'three'
  * the number of flowers with real petals. `mirror` is the reflection size.
  */
 const STEPS = [
-  { pixels: 0.62e6, limits: { hi: 0, lo: 9, leaves: 0.5, petals: 40, grass: 0 }, mirror: 0.25 },
-  { pixels: 0.95e6, limits: { hi: 0, lo: 14, leaves: 0.65, petals: 80, grass: 0.35 }, mirror: 0.3 },
-  { pixels: 1.45e6, limits: { hi: 3, lo: 20, leaves: 0.8, petals: 150, grass: 0.6 }, mirror: 0.35 },
-  { pixels: 2.1e6, limits: { hi: 6, lo: 28, leaves: 1, petals: 240, grass: 1 }, mirror: 0.4 },
-  { pixels: 3.2e6, limits: { hi: 10, lo: 40, leaves: 1, petals: 380, grass: 1 }, mirror: 0.5 },
+  { pixels: 0.62e6, limits: { hi: 0, lo: 9, leaves: 0.5, petals: 14, grass: 0 }, mirror: 0.25 },
+  { pixels: 0.95e6, limits: { hi: 0, lo: 14, leaves: 0.65, petals: 26, grass: 0.15 }, mirror: 0.3 },
+  { pixels: 1.45e6, limits: { hi: 3, lo: 20, leaves: 0.8, petals: 50, grass: 0.35 }, mirror: 0.35 },
+  { pixels: 2.1e6, limits: { hi: 6, lo: 28, leaves: 1, petals: 90, grass: 0.7 }, mirror: 0.4 },
+  { pixels: 3.2e6, limits: { hi: 10, lo: 40, leaves: 1, petals: 150, grass: 1 }, mirror: 0.5 },
 ]
 const SLOW = 38
 const FAST = 56

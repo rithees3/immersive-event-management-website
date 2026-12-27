@@ -27,7 +27,7 @@ const tourLength = tourPath.getLength()
 export function createWalker(grounds, start) {
   const place = { x: start.at[0], y: start.at[1] }
   const speed = { x: 0, y: 0 }
-  const input = { keys: new Set(), stick: { x: 0, y: 0 }, wheel: 0, turn: 0 }
+  const input = { keys: new Set(), ahead: false, wheel: 0, turn: 0 }
   const view = { yaw: angleTo(place, start.look), pitch: tiltTo(place, start.look, EYE), height: floorAt(place.x, place.y) + EYE }
   /** Where the view is heading. The real view follows it softly. */
   const aim = { yaw: view.yaw, pitch: view.pitch }
@@ -151,10 +151,10 @@ export function createWalker(grounds, start) {
       else if (!this.goTo({ at: [spot.x, spot.y], onEnd: (arrived) => arrived && begin() })) begin()
     },
     update(delta) {
-      const { keys, stick } = input
+      const { keys } = input
       const has = (...names) => names.some((n) => keys.has(n))
-      const ahead = (has('KeyW', 'ArrowUp') ? 1 : 0) - (has('KeyS', 'ArrowDown') ? 1 : 0) + stick.y
-      const aside = (has('KeyD') ? 1 : 0) - (has('KeyA') ? 1 : 0) + stick.x
+      const ahead = (has('KeyW', 'ArrowUp') ? 1 : 0) - (has('KeyS', 'ArrowDown') ? 1 : 0) + (input.ahead ? 1 : 0)
+      const aside = (has('KeyD') ? 1 : 0) - (has('KeyA') ? 1 : 0)
       const turn = (has('ArrowRight', 'KeyE') ? 1 : 0) - (has('ArrowLeft', 'KeyQ') ? 1 : 0)
       const byHand = ahead !== 0 || aside !== 0 || Math.abs(input.wheel) > 0.05
       if (byHand && (route || tour)) stop()
