@@ -167,6 +167,230 @@
       "skillPath": "skills/threejs-textures/SKILL.md",
       "source": "CloudAI-X/threejs-skills",
       "sourceType": "github"
+    },
+    "blender-addon-development": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-addon-development/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-animation": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-animation/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-asset-qa": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-asset-qa/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-camera-framing": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-camera-framing/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-character-rigging": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-character-rigging/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-clothing": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-clothing/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-compositing": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-compositing/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-core": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-core/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-environment-kits": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-environment-kits/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-export-pipelines": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-export-pipelines/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-facial-shapekeys": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-facial-shapekeys/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-game-optimization": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-game-optimization/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-gaussian-splats": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-gaussian-splats/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-geometry-nodes": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-geometry-nodes/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-hair-grooming": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-hair-grooming/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-hardsurface-modeling": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-hardsurface-modeling/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-lighting-lookdev": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-lighting-lookdev/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-pbr-materials": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-pbr-materials/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-pipeline-automation": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-pipeline-automation/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-rendering": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-rendering/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-retopology-uv": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-retopology-uv/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-scene-setup": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-scene-setup/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-sculpting": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-sculpting/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-simulation": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-simulation/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-stylized-npr": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-stylized-npr/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-texture-baking": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-texture-baking/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-video-editing": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-video-editing/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
+    },
+    "blender-weather-fx": {
+      "commit": "04fbfe6f4e93a9c9df623144e4ba64e43645a58b",
+      "installMode": "copy",
+      "integrity": "npm:@el4cteo/blender-skills@2.1.2",
+      "skillPath": "skills/blender-weather-fx/SKILL.md",
+      "source": "EL4CTEO/blender-skills",
+      "sourceType": "github"
     }
   },
   "version": 2
