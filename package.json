@@ -12,7 +12,8 @@
     "preview": "vite preview",
     "lint": "oxlint src scripts vite.config.js",
     "check:skills": "node scripts/check-skills.mjs",
-    "check": "npm run lint && npm run check:skills && npm run build"
+    "check:walk": "node scripts/check-walk.mjs",
+    "check": "npm run lint && npm run check:skills && npm run check:walk && npm run build"
   },
   "dependencies": {
     "@gsap/react": "2.1.2",

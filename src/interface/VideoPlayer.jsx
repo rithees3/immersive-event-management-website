@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * One video element serves both the cinema screen in the hall and this full-screen player,
+ * One video element serves both the LED screen in the garden and this full-screen player,
  * so opening the player carries on from the same moment.
  */
 export function VideoPlayer({ media, open, index, videos, onMove, onClose }) {
@@ -26,18 +26,22 @@ export function VideoPlayer({ media, open, index, videos, onMove, onClose }) {
     >
       <figure>
         <video ref={media} controls playsInline loop crossOrigin="anonymous" poster={item?.poster} />
-        <figcaption>{item?.title ?? 'Test clip of the estate. Your video goes here'}</figcaption>
+        <figcaption>{item?.title ?? 'Test clip. Your video goes here'}</figcaption>
       </figure>
       <div className="viewer__bar">
-        <button type="button" onClick={() => onMove((index + videos.length - 1) % videos.length)}>
-          Previous
-        </button>
-        <span>
-          {index + 1} / {videos.length}
-        </span>
-        <button type="button" onClick={() => onMove((index + 1) % videos.length)}>
-          Next
-        </button>
+        {videos.length > 1 && (
+          <>
+            <button type="button" onClick={() => onMove((index + videos.length - 1) % videos.length)}>
+              Previous
+            </button>
+            <span>
+              {index + 1} / {videos.length}
+            </span>
+            <button type="button" onClick={() => onMove((index + 1) % videos.length)}>
+              Next
+            </button>
+          </>
+        )}
         <button type="button" onClick={onClose}>
           Close
         </button>

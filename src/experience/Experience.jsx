@@ -1,178 +1,159 @@
 import { Canvas } from '@react-three/fiber'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { SRGBColorSpace, VideoTexture } from 'three'
-import { mahals, site } from '../content/site.js'
+import { gallery, services, site } from '../content/site.js'
+import { Gallery } from '../interface/Gallery.jsx'
+import { GardenMap } from '../interface/GardenMap.jsx'
+import { Joystick } from '../interface/Joystick.jsx'
 import { PhotoViewer } from '../interface/PhotoViewer.jsx'
+import { ServicesCard } from '../interface/ServicesCard.jsx'
 import { VideoPlayer } from '../interface/VideoPlayer.jsx'
-import { ScrollTrigger, useGSAP } from '../lib/gsap.js'
-import { EstateScene } from './estate/EstateScene.jsx'
-import { parseFrame } from './estate/pictures.js'
-import { STILL } from './estate/stillPictures.js'
+import { GardenScene } from './GardenScene.jsx'
+import { createScreenPicture } from './garden/pictures.js'
+import { STILL } from './garden/stillPictures.js'
+import { FIRST_STOP, placeById, PLACES, STAGE_CENTRE } from './walk/places.js'
 
-const TEST_CLIP = `${import.meta.env.BASE_URL}estate/test_clip.mp4`
-/** Development pictures can start in another hall: ?still=1&hall=reception */
-const FIRST = (STILL && new URLSearchParams(window.location.search).get('hall')) || 'wedding'
-
-const EVENT_VIEWS = [
-  ['centre', 'Hall'],
-  ['photosL', 'Photos 1 to 5'],
-  ['photosR', 'Photos 6 to 10'],
-  ['videos', 'Videos'],
-  ['entrance', 'Entrance'],
-]
-const SERVICE_VIEWS = [
-  ['centre', 'Hall'],
-  ['servicesL', 'Services 1 to 4'],
-  ['servicesR', 'Services 5 to 8'],
-  ['desk', 'Enquiry desk'],
-  ['entrance', 'Entrance'],
-]
-const fill = (items, length) => Array.from({ length }, (_, i) => items[i] ?? null)
+const TEST_CLIP = `${import.meta.env.BASE_URL}garden/test_clip.mp4`
+/** Until media is supplied, the gallery shows a few empty places. */
+const orEmpty = (items, count) => (items.length ? items : Array.from({ length: count }, () => null))
+const photos = orEmpty(gallery.photos, 6)
+const videos = orEmpty(gallery.videos, 3)
+const LED = placeById('gallery').look
+const touch = window.matchMedia('(pointer: coarse)').matches
 
 export default function Experience() {
-  const page = useRef(null)
   // Shared with the 3D scene every frame, so it is deliberately not React state.
-  const [control] = useState(() => ({ progress: 0, open: [] }))
+  const [control] = useState(() => ({ labels: {} }))
   const [loaded, setLoaded] = useState(0)
   const [ready, setReady] = useState(false)
   const [failure, setFailure] = useState(null)
-  const [place, setPlace] = useState('path')
-  const [view, setView] = useState('centre')
-  const [stage, setStage] = useState('gate')
-  const [id, setId] = useState(FIRST)
-  /** The Mahals beside the visitor, whose doors can be opened from here. */
-  const [open, setOpen] = useState([])
-  const [closed, setClosed] = useState(false)
-  const [photo, setPhoto] = useState(null)
-  const [video, setVideo] = useState(null)
+  const [begun, setBegun] = useState(STILL)
+  const [mode, setMode] = useState('free')
+  /** The place being walked to or stood at. */
+  const [active, setActive] = useState(null)
+  const [arrived, setArrived] = useState(null)
+  const [bigMap, setBigMap] = useState(false)
+  const [help, setHelp] = useState(false)
+  const [mouseLook, setMouseLook] = useState(false)
+  /** What the LED screen shows: { kind, index }, or null for the silk waves. */
+  const [shown, setShown] = useState(null)
+  const [viewer, setViewer] = useState(false)
   const [player, setPlayer] = useState(false)
   const clip = useRef(null)
+  const page = useRef(null)
 
-  const mahal = mahals.find((m) => m.id === id)
-  const services = id === 'services'
-  const photos = useMemo(() => fill(mahal.photos, mahal.frames.photos), [mahal])
-  const videos = useMemo(() => fill(mahal.videos, mahal.frames.videos), [mahal])
-  const videoView = services ? 'centre' : 'videos'
+  const startTour = useCallback(() => {
+    setMode('tour')
+    setActive(null)
+    setArrived(null)
+    control.walker.startTour(() => setMode('free'))
+  }, [control])
 
-  const measure = useCallback(
-    (progress) => {
-      Object.assign(control, { progress })
-      const halls = control.estate?.layout.halls ?? {}
-      const near = mahals.filter(({ id }) => halls[id] && progress >= halls[id].enter[0] && progress < halls[id].enter[1] + (id === 'services'))
-      Object.assign(control, { open: near.map((m) => m.id) })
-      setOpen((before) => (before.length === near.length && before.every((m, i) => m === near[i]) ? before : near))
-      setStage(progress < 0.02 ? 'gate' : 'walk')
+  const go = useCallback(
+    (id) => {
+      const place = placeById(id)
+      setMode('free')
+      setBigMap(false)
+      setActive(id)
+      setArrived(null)
+      control.walker.goTo({
+        ...place,
+        onEnd: (there) => {
+          setActive((now) => (now === id && !there ? null : now))
+          if (there) setArrived(id)
+        },
+      })
     },
     [control],
   )
 
-  useGSAP(
-    () => {
-      ScrollTrigger.create({
-        trigger: page.current,
-        start: 'top top',
-        end: 'bottom bottom',
-        onUpdate: ({ progress }) => measure(progress),
-      })
-    },
-    { scope: page },
-  )
+  const begin = (tour) => {
+    setBegun(true)
+    setHelp(!tour)
+    control.openGate()
+    // The doors need a moment before anyone can walk through.
+    window.setTimeout(() => {
+      if (tour) startTour()
+      else control.walker.goTo(FIRST_STOP)
+    }, 2700)
+  }
 
-  // The page stays where it is while a visitor is inside
+  // Walking by hand ends the tour and closes what belongs to a place.
   useEffect(() => {
-    const keep = place !== 'path'
-    document.documentElement.classList.toggle('is-held', keep)
-    return () => document.documentElement.classList.remove('is-held')
-  }, [place])
+    if (!begun || !ready) return undefined
+    const timer = window.setInterval(() => {
+      const { walker } = control
+      // The video on the LED screen gets quieter further away.
+      const away = Math.hypot(walker.place.x - LED[0], walker.place.y - LED[1])
+      if (clip.current && !player) clip.current.volume = Math.min(1, Math.max(0, (32 - away) / 22))
+      if (mode === 'tour' && !walker.busy) setMode('free')
+      if (arrived) {
+        const [x, y] = placeById(arrived).at
+        if (Math.hypot(walker.place.x - x, walker.place.y - y) > 2.6) {
+          setArrived(null)
+          setActive(null)
+        }
+      }
+      if (help && walker.moving > 1 && !walker.busy) setHelp(false)
+    }, 250)
+    return () => window.clearInterval(timer)
+  }, [begun, ready, control, mode, arrived, help, player])
 
-  const enter = useCallback((next) => {
-    setId(next)
-    setClosed(false)
-    setView('centre')
-    setPlace('opening')
-  }, [])
-  const stopVideo = useCallback(() => {
+  // ---- the LED screen
+  const show = useCallback(
+    (kind, index) => {
+      const el = clip.current
+      if (kind === 'video') {
+        el.src = videos[index]?.src ?? TEST_CLIP
+        el.muted = false
+        el.play().catch(() => {
+          // Some browsers only allow a silent start.
+          el.muted = true
+          return el.play().catch(() => {})
+        })
+        const texture = new VideoTexture(el)
+        texture.colorSpace = SRGBColorSpace
+        control.garden.show(texture)
+      } else {
+        el.pause()
+        control.garden.show(createScreenPicture(photos[index], index))
+      }
+      setShown({ kind, index })
+    },
+    [control],
+  )
+  const clearScreen = useCallback(() => {
     clip.current?.pause()
-    control.estate?.setVideo(null)
-    setVideo(null)
-    setPlayer(false)
+    control.garden?.show(null)
+    setShown(null)
   }, [control])
-  const leave = useCallback(() => {
-    stopVideo()
-    setPhoto(null)
-    setPlace('leaving')
-  }, [stopVideo])
 
-  const playVideo = useCallback((index) => {
-    const el = clip.current
-    el.src = videos[index]?.src ?? TEST_CLIP
-    el.muted = false
-    el.play().catch(() => {
-      // Some browsers only allow a silent start.
-      el.muted = true
-      return el.play().catch(() => {})
-    })
-    const texture = new VideoTexture(el)
-    texture.colorSpace = SRGBColorSpace
-    control.estate?.setVideo(texture)
-    setVideo(index)
-    setView('cinema')
-    if (window.matchMedia('(max-width: 700px)').matches) setPlayer(true)
-  }, [control, videos])
-
-  const pick = useCallback(
-    (name) => {
-      const { kind, index } = parseFrame(name)
-      if (['photo', 'display', 'name'].includes(kind)) setPhoto(index)
-      else if (kind === 'video' || (kind === 'screen' && videos[0] && video === null)) playVideo(index)
-      else if (video !== null) setPlayer(true)
-    },
-    [playVideo, video, videos],
-  )
+  // Mouse look keeps the pointer in the middle until Escape is pressed.
   useEffect(() => {
-    Object.assign(control, { pick, enter })
-  }, [control, pick, enter])
-
-  useEffect(() => {
-    if (place !== 'hall' || photo !== null || player) return undefined
-    const onKey = (e) => {
-      if (e.key !== 'Escape') return
-      if (video !== null) {
-        stopVideo()
-        setView(videoView)
-      } else leave()
+    const changed = () => setMouseLook(Boolean(document.pointerLockElement))
+    document.addEventListener('pointerlockchange', changed)
+    return () => document.removeEventListener('pointerlockchange', changed)
+  }, [])
+  const lockMouse = () => {
+    const canvas = page.current.querySelector('canvas')
+    try {
+      canvas.requestPointerLock()?.catch?.(() => {})
+    } catch {
+      // Dragging still works where the browser does not allow this.
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [place, photo, player, video, videoView, leave, stopVideo])
+  }
 
+  const walking = ready && begun && !STILL
   return (
-    <main ref={page} className="walk">
-      <div className="stage" data-place={place}>
-        <Canvas
-          flat
-          frameloop={STILL ? 'never' : 'always'}
-          dpr={1}
-          gl={{ antialias: true, powerPreference: 'high-performance' }}
-          aria-label="A walk through the royal estate"
-        >
-          <EstateScene
+    <main ref={page} className="garden">
+      <div className="garden__view">
+        <Canvas flat frameloop={STILL ? 'never' : 'always'} dpr={1} gl={{ antialias: true, powerPreference: 'high-performance' }} aria-label="The wedding garden in 3D">
+          <GardenScene
             control={control}
-            place={place}
-            inside={id}
-            view={view}
-            media={mahal}
+            held={!begun || viewer || player}
             onProgress={setLoaded}
-            onReady={() => {
-              setReady(true)
-              measure(control.progress)
-            }}
-            onHallError={(error) => {
-              console.error(error)
-              setClosed(true)
-              setPlace('path')
-            }}
-            onPlace={setPlace}
+            onReady={() => setReady(true)}
+            onScreen={() => (arrived === 'gallery' && shown ? (shown.kind === 'photo' ? setViewer(true) : setPlayer(true)) : go('gallery'))}
             onError={(error) => {
               console.error(error)
               setFailure(error.message)
@@ -184,101 +165,116 @@ export default function Experience() {
       {!ready && (
         <div className="veil" role="status">
           {failure ? (
-            <p>The estate could not load. Reload the page to try again.</p>
+            <p>The garden could not load. Check your connection, then reload the page.</p>
           ) : (
             <>
-              <p className="veil__name">{site.name}</p>
-              <progress value={loaded} max="1" aria-label="Loading" />
+              <p className="name">{site.name}</p>
+              <progress value={loaded} max="1" aria-label="Loading the garden" />
             </>
           )}
         </div>
       )}
 
-      {ready && !STILL && place === 'path' && (
-        <>
-          {stage === 'gate' && <p className="hint">Scroll to open the gate and walk in</p>}
-          {closed && <p className="hint hint--above">This hall could not open. Check your connection and try again.</p>}
-          {stage === 'walk' && open.length === 0 && <p className="hint hint--quiet">Keep scrolling. Drag to look around</p>}
-          {open.length > 0 && (
-            <nav className="doors" aria-label="Mahals beside you">
-              {open.map((m) => (
-                <button key={m.id} className="enter" type="button" onClick={() => enter(m.id)}>
-                  Enter {m.title}
-                </button>
-              ))}
-            </nav>
-          )}
-        </>
+      {ready && !begun && (
+        <section className="welcome">
+          <h1 className="name">{site.name}</h1>
+          <p>Walk through our wedding garden at sunset.</p>
+          <div className="welcome__ways">
+            <button type="button" className="button--main" onClick={() => begin(false)}>
+              Enter the garden
+            </button>
+            <button type="button" onClick={() => begin(true)}>
+              Take the guided tour
+            </button>
+          </div>
+        </section>
       )}
-      {place === 'opening' && <p className="hint">Opening the hall</p>}
 
-      {place === 'hall' && photo === null && !player && (
-        <nav className="hall" aria-label={mahal.title}>
-          {video === null ? (
-            <>
-              {(services ? SERVICE_VIEWS : EVENT_VIEWS).map(([id, label]) => (
-                <button key={id} type="button" aria-pressed={view === id} onClick={() => setView(id)}>
-                  {label}
-                </button>
-              ))}
-              <button type="button" className="hall__leave" onClick={leave}>
-                Leave the hall
-              </button>
-            </>
-          ) : (
-            <>
-              <span>{videos[video]?.title ?? `Video ${video + 1} (test clip)`}</span>
-              <button type="button" onClick={() => setPlayer(true)}>
-                Full screen
-              </button>
+      {/* Names that float over each place in the garden */}
+      <nav className="labels" aria-label="Places in the garden" hidden={!walking || undefined}>
+        {PLACES.map(({ id, title }) => (
+          <button
+            key={id}
+            type="button"
+            ref={(el) => {
+              control.labels[id] = el
+            }}
+            onClick={() => go(id)}
+          >
+            {title}
+          </button>
+        ))}
+      </nav>
+
+      {walking && (
+        <>
+          <GardenMap control={control} large={bigMap} onToggle={() => setBigMap((v) => !v)} onGo={go} active={active} />
+
+          <div className="tools">
+            <div className="switch" role="group" aria-label="How to see the garden">
               <button
                 type="button"
-                className="hall__leave"
+                aria-pressed={mode === 'free'}
                 onClick={() => {
-                  stopVideo()
-                  setView(videoView)
+                  control.walker.stop()
+                  setMode('free')
                 }}
               >
-                {services ? 'Back to the hall' : 'Back to videos'}
+                Walk freely
               </button>
-            </>
+              <button type="button" aria-pressed={mode === 'tour'} onClick={startTour}>
+                Guided tour
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                control.walker.stop()
+                setMode('free')
+                control.walker.face(STAGE_CENTRE)
+              }}
+            >
+              Reset view
+            </button>
+            <button type="button" onClick={() => go('entrance')}>
+              Back to the entrance
+            </button>
+            {!touch && (
+              <button type="button" aria-pressed={mouseLook} onClick={lockMouse}>
+                Look with the mouse
+              </button>
+            )}
+          </div>
+
+          {touch && <Joystick control={control} />}
+
+          {help && mode === 'free' && !arrived && !bigMap && (
+            <p className="hint">
+              {touch
+                ? 'Drag to look around. Tap where you want to walk, or use the joystick.'
+                : 'Drag to look around. Click where you want to walk, scroll to move, or use W A S D and the arrow keys.'}
+            </p>
           )}
-        </nav>
+          {mouseLook && <p className="hint">Move the mouse to look. Press Escape to get the pointer back.</p>}
+
+          {arrived === 'gallery' && (
+            <Gallery
+              photos={photos}
+              videos={videos}
+              shown={shown}
+              onShow={show}
+              onOpen={() => (shown.kind === 'photo' ? setViewer(true) : setPlayer(true))}
+              onClear={clearScreen}
+            />
+          )}
+          {arrived === 'services' && <ServicesCard services={services} contact={site.contact} onClose={() => setArrived(null)} />}
+        </>
       )}
 
-      {/* Keyboard and screen reader route to every frame in the hall */}
-      {place === 'hall' && (
-        <div className="frames">
-          {photos.map((item, i) => (
-            <button key={`p${i}`} type="button" onClick={() => setPhoto(i)}>
-              Open {services ? 'service' : 'photo'} {i + 1}
-              {item ? `: ${item.title ?? item.alt}` : ''}
-            </button>
-          ))}
-          {(services ? videos.filter(Boolean) : videos).map((item, i) => (
-            <button key={`v${i}`} type="button" onClick={() => playVideo(i)}>
-              Play video {i + 1}
-              {item ? `: ${item.title}` : ''}
-            </button>
-          ))}
-        </div>
+      {viewer && shown && (
+        <PhotoViewer photos={photos} index={shown.index} onMove={(index) => show('photo', index)} onClose={() => setViewer(false)} />
       )}
-
-      {photo !== null && <PhotoViewer kind={services ? 'display' : 'photo'} photos={photos} index={photo} onMove={setPhoto} onClose={() => setPhoto(null)} />}
-      <VideoPlayer
-        media={clip}
-        open={player}
-        index={video ?? 0}
-        videos={videos}
-        onMove={playVideo}
-        onClose={() => {
-          setPlayer(false)
-          if (window.matchMedia('(max-width: 700px)').matches) {
-            stopVideo()
-            setView(videoView)
-          }
-        }}
-      />
+      <VideoPlayer media={clip} open={player} index={shown?.kind === 'video' ? shown.index : 0} videos={videos} onMove={(index) => show('video', index)} onClose={() => setPlayer(false)} />
     </main>
   )
 }

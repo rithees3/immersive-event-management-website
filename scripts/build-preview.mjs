@@ -11,7 +11,7 @@ if (!out) throw new Error('Name the output folder: node scripts/build-preview.mj
 process.env.VITE_MODELS_AS_TEXT = 'true'
 await build({ base: './', build: { outDir: out, emptyOutDir: true } })
 
-const folder = join(out, 'estate')
+const folder = join(out, 'garden')
 for (const name of await readdir(folder)) {
   if (!/\.(glb|bin)$/.test(name)) continue
   const path = join(folder, name)

@@ -6,7 +6,7 @@ const Experience = lazy(() => import('./experience/Experience.jsx'))
 
 export default function App() {
   return (
-    <Suspense fallback={<div className="veil"><p className="veil__name">{site.name}</p></div>}>
+    <Suspense fallback={<div className="veil"><p className="name">{site.name}</p></div>}>
       <Experience />
     </Suspense>
   )

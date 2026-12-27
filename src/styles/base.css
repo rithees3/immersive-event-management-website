@@ -1,8 +1,31 @@
+@font-face {
+  font-family: Marcellus;
+  src: url('./fonts/marcellus-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  src: url('./fonts/alegreya-sans-latin-400-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Alegreya Sans';
+  font-weight: 700;
+  src: url('./fonts/alegreya-sans-latin-700-normal.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* Hedge green, drapery white, peony and lantern light, all taken from the garden. */
 :root {
-  --night: #1d0f12;
-  --ivory: #fbf1e0;
-  --gold: #e3b768;
-  --teak: #5a221b;
+  --hedge: #1b2617;
+  --hedge-glass: rgb(27 38 23 / 0.82);
+  --cloth: #fff7ec;
+  --peony: #f0b3b6;
+  --petal: #6d2338;
+  --lantern: #ffd08a;
+  --edge: max(1rem, env(safe-area-inset-bottom));
   color-scheme: dark;
 }
 
@@ -14,35 +37,47 @@
 
 body {
   margin: 0;
-  font: 1rem/1.5 Georgia, 'Times New Roman', serif;
-  color: var(--ivory);
-  background: var(--night);
-}
-
-.is-held {
   overflow: hidden;
+  font: 1.0625rem/1.4 'Alegreya Sans', 'Gill Sans', sans-serif;
+  color: var(--cloth);
+  background: var(--hedge);
+  overscroll-behavior: none;
 }
 
-button {
+button,
+.button {
   min-height: 2.75rem;
-  padding: 0.5rem 1.1rem;
+  padding: 0.4rem 1rem;
   font: inherit;
-  color: var(--ivory);
-  background: rgb(29 15 18 / 0.72);
-  border: 1px solid rgb(227 183 104 / 0.55);
-  border-radius: 1.4rem;
+  color: var(--cloth);
+  text-decoration: none;
+  background: var(--hedge-glass);
+  border: 0;
+  border-radius: 0.375rem;
   cursor: pointer;
 }
 
-button:hover,
-button[aria-pressed='true'] {
-  color: var(--night);
-  background: var(--gold);
+button:hover {
+  background: var(--hedge);
+}
+
+button[aria-pressed='true'],
+.button--main,
+.button--main:hover {
+  color: var(--petal);
+  background: var(--peony);
 }
 
 :focus-visible {
-  outline: 3px solid var(--ivory);
-  outline-offset: 3px;
+  outline: 3px solid var(--lantern);
+  outline-offset: 2px;
+}
+
+.name {
+  margin: 0;
+  font: 400 clamp(1.75rem, 5.5vw, 3.5rem) / 1.1 Marcellus, serif;
+  text-align: center;
+  text-wrap: balance;
 }
 
 .veil {
@@ -50,144 +85,408 @@ button[aria-pressed='true'] {
   inset: 0;
   z-index: 5;
   display: grid;
-  gap: 1rem;
+  gap: 1.5rem;
   place-content: center;
   justify-items: center;
-  margin: 0;
-  font-size: 1.25rem;
-  background: var(--night);
-}
-
-.veil p {
-  margin: 0;
-  padding-inline: 1rem;
-  text-align: center;
-}
-
-.veil__name {
-  font-size: clamp(1.25rem, 5vw, 2rem);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  padding: 1rem;
+  background: var(--hedge);
 }
 
 .veil progress {
   width: min(16rem, 60vw);
-  height: 3px;
+  height: 4px;
   appearance: none;
-  background: rgb(251 241 224 / 0.2);
+  background: rgb(255 247 236 / 0.2);
   border: 0;
 }
 
 .veil progress::-webkit-progress-bar {
-  background: rgb(251 241 224 / 0.2);
+  background: rgb(255 247 236 / 0.2);
 }
 
 .veil progress::-webkit-progress-value {
-  background: var(--gold);
+  background: var(--lantern);
 }
 
 .veil progress::-moz-progress-bar {
-  background: var(--gold);
+  background: var(--lantern);
 }
 
-.walk {
-  height: 1100vh;
+.garden {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
-.stage {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+.garden__view {
+  position: absolute;
+  inset: 0;
 }
 
-/* Up and down swipes scroll the walk. Sideways ones look around. */
-.stage canvas {
-  touch-action: pan-y;
-}
-
-.stage[data-place='hall'] canvas {
+.garden canvas {
   cursor: grab;
   touch-action: none;
 }
 
-.hint,
-.doors,
-.hall {
-  position: fixed;
-  bottom: max(1.5rem, env(safe-area-inset-bottom));
-  right: 0;
+.garden canvas:active {
+  cursor: grabbing;
+}
+
+.welcome {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: center;
+  padding: 7rem 1rem calc(var(--edge) + 2rem);
+  background: linear-gradient(transparent, rgb(27 38 23 / 0.88) 55%);
+}
+
+.welcome p {
+  margin: 0;
+  font-size: 1.25rem;
+  text-align: center;
+}
+
+.welcome__ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin-top: 0.5rem;
+}
+
+.welcome__ways button {
+  min-height: 3.25rem;
+  padding-inline: 1.5rem;
+  font-size: 1.1875rem;
+}
+
+.labels button {
+  touch-action: none;
+  position: absolute;
+  top: 0;
   left: 0;
-  z-index: 2;
+  visibility: hidden;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.875rem 0.3rem;
+  color: var(--hedge);
+  white-space: nowrap;
+  background: var(--cloth);
+  opacity: 0;
+}
+
+.labels button::after {
+  position: absolute;
+  bottom: -0.4rem;
+  left: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  content: '';
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.labels button:hover {
+  color: var(--petal);
+  background: var(--peony);
+}
+
+.tools {
+  position: absolute;
+  right: 0;
+  bottom: var(--edge);
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  justify-content: center;
   width: fit-content;
+  max-width: calc(100vw - 1rem);
   margin-inline: auto;
 }
 
+.switch {
+  display: flex;
+  background: var(--hedge-glass);
+  border-radius: 0.375rem;
+}
+
+.switch button:not([aria-pressed='true']) {
+  background: none;
+}
+
 .hint {
-  max-width: calc(100vw - 2rem);
-  margin-block: 0;
-  padding: 0.5rem 1.25rem;
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--edge) + 3.75rem);
+  left: 0;
+  width: fit-content;
+  max-width: min(42rem, calc(100vw - 2rem));
+  margin: 0 auto;
+  padding: 0.5rem 1rem;
   text-align: center;
-  background: rgb(29 15 18 / 0.72);
-  border-radius: 1.4rem;
+  text-wrap: balance;
+  pointer-events: none;
+  background: var(--hedge-glass);
+  border-radius: 0.375rem;
 }
 
-.hint--quiet {
-  font-size: 0.9375rem;
+.map {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 9.5rem;
+  background: var(--hedge);
+  border-radius: 0.375rem;
 }
 
-.hint--above {
-  bottom: calc(max(1.5rem, env(safe-area-inset-bottom)) + 4rem);
+.map__plan {
+  position: relative;
 }
 
-.doors {
-  display: flex;
-  flex-wrap: wrap;
+.map svg {
+  display: block;
+  width: 100%;
+}
+
+.map__garden {
+  fill: #3c5330;
+}
+
+.map__paving {
+  fill: #cdb8a8;
+}
+
+.map__lawn {
+  fill: #7d9c4c;
+}
+
+.map__stage {
+  fill: var(--cloth);
+  stroke: var(--peony);
+  stroke-width: 1.4;
+}
+
+.map__roof {
+  fill: #a5866f;
+}
+
+.map__screen {
+  fill: var(--hedge);
+}
+
+.map__gate {
+  stroke: var(--cloth);
+  stroke-width: 1.2;
+}
+
+.map__sight {
+  fill: var(--petal);
+  opacity: 0.4;
+}
+
+.map__you {
+  fill: var(--petal);
+  stroke: var(--cloth);
+  stroke-width: 0.6;
+}
+
+.map .map__place {
+  position: absolute;
+  width: 1.75rem;
+  min-height: 1.75rem;
+  padding: 0;
+  background: none;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.map__place::before {
+  position: absolute;
+  inset: 0;
+  width: 0.6rem;
+  height: 0.6rem;
+  margin: auto;
+  content: '';
+  background: var(--petal);
+  border: 2px solid var(--cloth);
+  border-radius: 50%;
+}
+
+.map__place:hover::before,
+.map__place[aria-pressed='true']::before {
+  width: 0.9rem;
+  height: 0.9rem;
+  background: var(--peony);
+}
+
+.map__place span {
+  display: none;
+}
+
+.map__size {
+  width: 100%;
+  background: none;
+}
+
+.map[data-large] {
+  width: min(24rem, calc(100vw - 2rem), calc((100dvh - 9rem) * 0.72));
+}
+
+.map[data-large] .map__place span {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: block;
+  padding: 0 0.4rem;
+  color: var(--hedge);
+  white-space: nowrap;
+  background: var(--cloth);
+  border-radius: 0.2rem;
+  transform: translateX(-50%);
+}
+
+.stick {
+  position: absolute;
+  bottom: calc(var(--edge) + 7rem);
+  left: 1.25rem;
+  width: 7rem;
+  height: 7rem;
+  background: rgb(27 38 23 / 0.45);
+  border: 2px solid rgb(255 247 236 / 0.6);
+  border-radius: 50%;
+  touch-action: none;
+}
+
+/* The joystick would cover the LED screen. Dragging, tapping and the buttons still work there. */
+.garden:has(.gallery) .stick {
+  display: none;
+}
+
+.stick span {
+  position: absolute;
+  inset: 0;
+  width: 3rem;
+  height: 3rem;
+  margin: auto;
+  pointer-events: none;
+  background: var(--cloth);
+  border-radius: 50%;
+}
+
+.gallery {
+  position: absolute;
+  right: 0;
+  bottom: calc(var(--edge) + 3.5rem);
+  left: 0;
+  display: grid;
   gap: 0.5rem;
-  justify-content: center;
-  max-width: calc(100vw - 1rem);
+  justify-items: center;
 }
 
-.enter {
-  min-height: 3.25rem;
-  padding-inline: 1.75rem;
-  font-size: 1.125rem;
-  background: var(--teak);
-  border-color: var(--gold);
-}
-
-.hall {
+.gallery ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
-  justify-content: center;
-  max-width: calc(100vw - 1rem);
-  padding: 0.375rem;
+  gap: 0.375rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.375rem 1rem;
+  overflow-x: auto;
+  list-style: none;
 }
 
-.hall span {
-  padding: 0.6rem 1rem;
-  background: rgb(29 15 18 / 0.72);
-  border-radius: 1.4rem;
+.gallery li button {
+  display: grid;
+  width: 8.5rem;
+  padding: 0;
+  overflow: hidden;
+  text-align: left;
 }
 
-.hall__leave {
-  background: var(--teak);
+.gallery li img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
 }
 
-.frames button {
-  position: fixed;
+.gallery li span {
+  padding: 0.2rem 0.5rem 0.3rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gallery__bar {
+  display: flex;
+  gap: 0.375rem;
+  order: -1;
+}
+
+.card {
+  position: absolute;
   top: 1rem;
   left: 1rem;
-  z-index: 3;
-  opacity: 0;
-  pointer-events: none;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1.25rem;
+  color: var(--hedge);
+  background: var(--cloth);
+  border-radius: 0.375rem;
 }
 
-.frames button:focus-visible {
-  opacity: 1;
-  pointer-events: auto;
+.card h2 {
+  margin: 0;
+  font: 400 1.75rem/1.1 Marcellus, serif;
+}
+
+.card p,
+.card ul {
+  margin: 0;
+  padding: 0;
+}
+
+.card button {
+  color: var(--cloth);
+  background: var(--hedge);
+}
+
+@media (max-width: 700px) {
+  .map {
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 6.5rem;
+  }
+
+  .map__size {
+    padding-inline: 0;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+
+  .labels button {
+    padding-inline: 0.6rem;
+    font-size: 0.95rem;
+  }
+
+  .tools button {
+    padding-inline: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .card {
+    top: auto;
+    bottom: calc(var(--edge) + 7rem);
+  }
+
+  .hint {
+    bottom: calc(var(--edge) + 14.75rem);
+  }
+
+  .gallery {
+    bottom: calc(var(--edge) + 6.5rem);
+  }
 }
 
 .viewer {
@@ -199,7 +498,7 @@ button[aria-pressed='true'] {
   margin: 0;
   padding: 1rem 1rem max(1rem, env(safe-area-inset-bottom));
   color: var(--ivory);
-  background: rgb(20 10 12 / 0.94);
+  background: rgb(20 27 17 / 0.96);
   border: 0;
   touch-action: none;
   user-select: none;
@@ -259,5 +558,61 @@ button[aria-pressed='true'] {
 @media (prefers-reduced-motion: reduce) {
   .viewer figure {
     animation: none;
+  }
+}
+
+/* On a low window the gallery strip gets smaller, so that it does not cover the LED screen. */
+@media (max-height: 700px) and (min-width: 701px) {
+  .gallery {
+    bottom: calc(var(--edge) + 3rem);
+    gap: 0;
+  }
+
+  .gallery li button {
+    width: 5.5rem;
+  }
+
+  .gallery li span {
+    display: none;
+  }
+
+  .gallery__bar {
+    position: fixed;
+    top: 0.5rem;
+    left: 0.5rem;
+  }
+}
+
+/* A phone held sideways: small controls leave room for the garden and the LED screen. */
+@media (max-height: 480px) {
+  .map {
+    top: 0.5rem;
+    right: 0.5rem;
+    width: 5.75rem;
+  }
+
+  .map__size {
+    padding-inline: 0;
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+
+  .stick {
+    bottom: var(--edge);
+  }
+
+  .labels button {
+    min-height: 2.25rem;
+    padding-inline: 0.5rem;
+    font-size: 0.9rem;
+  }
+
+  .map[data-large] {
+    width: calc((100dvh - 4rem) * 0.72);
+  }
+
+  .tools button {
+    padding-inline: 0.7rem;
+    font-size: 0.95rem;
   }
 }

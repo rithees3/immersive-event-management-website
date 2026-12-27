@@ -1,12 +1,10 @@
 # immersive-event-management-website
 
-A premium cinematic 3D event management website featuring an immersive royal Mahal experience, interactive event portfolio galleries, and elegant event navigation.
+An event management website set in a 3D wedding garden. Visitors walk through it freely, or take the guided tour.
 
-**Status:** the development environment is ready. The website itself has not been started.
+This is version 2. The documents of version 1, the royal estate, are in [docs/version-1](docs/version-1).
 
-- [Visual quality plan](docs/visual-quality-plan.md)
-- [Modeling blueprint](docs/modeling-blueprint.md)
-- [Blender to Three.js workflow](docs/blender-workflow.md)
+- [Garden plan](docs/garden-plan.md)
 - [Architecture](docs/architecture.md)
 
 ## Run it on your computer (optional)
@@ -18,7 +16,7 @@ npm install
 npm run dev
 ```
 
-Open the address it prints. You should see three test spheres that move as you scroll.
+Open the address it prints. Press Enter the garden and walk.
 
 | Command | What it does |
 |---|---|

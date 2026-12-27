@@ -1,16 +1,15 @@
 import { useEffect, useRef } from 'react'
-import { drawPlaceholder } from '../experience/estate/pictures.js'
+import { drawPlaceholder } from '../experience/garden/pictures.js'
 
 const drawn = {}
 /** The picture that marks an empty frame, drawn the first time it is opened. */
-const emptyFrame = (kind, i) => (drawn[kind + i] ??= drawPlaceholder(kind, i, 900, 1200).toDataURL('image/jpeg', 0.88))
+const emptyFrame = (i) => (drawn[i] ??= drawPlaceholder('photo', i).toDataURL('image/jpeg', 0.88))
 
 /** Full-screen photo viewer: buttons, arrow keys, swipe and Escape. */
-export function PhotoViewer({ kind = 'photo', photos, index, onMove, onClose }) {
+export function PhotoViewer({ photos, index, onMove, onClose }) {
   const dialog = useRef(null)
   const swipe = useRef(null)
   const item = photos[index]
-  const word = kind === 'display' ? 'service' : 'photo'
   const go = (by) => onMove((index + by + photos.length) % photos.length)
 
   useEffect(() => {
@@ -23,7 +22,7 @@ export function PhotoViewer({ kind = 'photo', photos, index, onMove, onClose }) 
     <dialog
       ref={dialog}
       className="viewer"
-      aria-label={`${word === 'photo' ? 'Photo' : 'Service'} ${index + 1} of ${photos.length}`}
+      aria-label={`Photo ${index + 1} of ${photos.length}`}
       onCancel={(e) => {
         e.preventDefault()
         onClose()
@@ -43,19 +42,23 @@ export function PhotoViewer({ kind = 'photo', photos, index, onMove, onClose }) 
       }}
     >
       <figure key={index}>
-        <img src={item?.src ?? emptyFrame(kind, index)} alt={item?.alt ?? `Empty frame ${index + 1}, waiting for a ${word}`} draggable="false" />
-        <figcaption>{item ? [item.title, item.caption].filter(Boolean).join('. ') : `Empty frame. Your ${word} goes here`}</figcaption>
+        <img src={item?.src ?? emptyFrame(index)} alt={item?.alt ?? `Empty place ${index + 1}, waiting for a photo`} draggable="false" />
+        <figcaption>{item ? [item.title, item.caption].filter(Boolean).join('. ') : 'Your photo goes here'}</figcaption>
       </figure>
       <div className="viewer__bar">
-        <button type="button" onClick={() => go(-1)}>
-          Previous
-        </button>
-        <span>
-          {index + 1} / {photos.length}
-        </span>
-        <button type="button" onClick={() => go(1)}>
-          Next
-        </button>
+        {photos.length > 1 && (
+          <>
+            <button type="button" onClick={() => go(-1)}>
+              Previous
+            </button>
+            <span>
+              {index + 1} / {photos.length}
+            </span>
+            <button type="button" onClick={() => go(1)}>
+              Next
+            </button>
+          </>
+        )}
         <button type="button" onClick={onClose}>
           Close
         </button>
